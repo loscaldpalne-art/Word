@@ -1,0 +1,16 @@
+{
+  "name": "VOCABULARY 3400",
+  "short_name": "VOCAB",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23000'/><text x='50%' y='60%' font-size='300' font-weight='bold' fill='%23fff' text-anchor='middle' font-family='sans-serif'>V</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
