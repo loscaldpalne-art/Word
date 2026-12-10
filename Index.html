@@ -179,6 +179,21 @@
     }
     .btn-main:active { opacity: 0.85; }
 
+    .btn-outline {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-family: monospace;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      padding: 12px;
+      cursor: pointer;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .btn-outline:active { border-color: var(--accent); background: #111; }
+
     /* クイズ画面 */
     .quiz-progress-track { width: 100%; height: 2px; background: var(--border); }
     .quiz-progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s ease; }
@@ -257,17 +272,8 @@
       letter-spacing: 0.05em;
     }
 
-    /* 選択肢エリア + マスク構造 */
-    .choices-wrapper {
-      position: relative;
-      width: 100%;
-    }
-
-    .choices {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .choices-wrapper { position: relative; width: 100%; }
+    .choices { display: flex; flex-direction: column; gap: 8px; }
 
     .choice-btn {
       width: 100%;
@@ -305,7 +311,6 @@
       color: #f87171 !important;
     }
 
-    /* 選択肢隠しマスク */
     .choices-mask {
       position: absolute;
       inset: 0;
@@ -319,25 +324,9 @@
       cursor: pointer;
       z-index: 10;
     }
-
-    .choices-mask:active {
-      background: #111111;
-      border-color: var(--accent);
-    }
-
-    .mask-title {
-      font-family: monospace;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--accent);
-      letter-spacing: 0.08em;
-    }
-
-    .mask-sub {
-      font-family: monospace;
-      font-size: 9px;
-      color: var(--text-muted);
-    }
+    .choices-mask:active { background: #111111; border-color: var(--accent); }
+    .mask-title { font-family: monospace; font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.08em; }
+    .mask-sub { font-family: monospace; font-size: 9px; color: var(--text-muted); }
 
     .footer-actions { display: flex; gap: 8px; }
 
@@ -352,6 +341,75 @@
       cursor: pointer;
       text-transform: uppercase;
       text-align: center;
+    }
+
+    /* ===== リスト画面 / リザルト画面共通 ===== */
+    .summary-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .list-scroll {
+      max-height: 55vh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .list-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid #1a1a1a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item:active { background: #141414; }
+
+    .list-item-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .list-word {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .list-meaning {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-badge {
+      font-family: monospace;
+      font-size: 10px;
+      padding: 3px 6px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .badge-ok { color: var(--correct); border-color: var(--correct); background: #051a0b; }
+    .badge-ng { color: var(--wrong); border-color: var(--wrong); background: #1f0808; }
+    .badge-err { color: var(--wrong); border-color: var(--border-focus); }
+
+    .empty-msg {
+      padding: 30px;
+      text-align: center;
+      font-family: monospace;
+      font-size: 11px;
+      color: var(--text-muted);
     }
   </style>
 
@@ -431,6 +489,7 @@
   </div>
 
   <button class="btn-main" onclick="startSession()">START SESSION</button>
+  <button class="btn-outline" onclick="openMistakeList()">MISTAKE LOG (<span id="mistake-total-count">0</span>)</button>
 </div>
 
 <!-- QUIZ SCREEN -->
@@ -446,13 +505,12 @@
     <div class="quiz-progress-fill" id="quiz-progressbar"></div>
   </div>
 
-  <!-- 操作オプションバー -->
   <div class="quiz-controls">
     <button class="btn-toggle" id="btn-mask-toggle" onclick="toggleMaskMode()">MASK: OFF</button>
     <button class="btn-toggle active" id="btn-auto-toggle" onclick="toggleAutoAudio()">AUTO AUDIO: ON</button>
   </div>
 
-  <div class="card" id="main-card" onclick="speakCurrent()">
+  <div class="card" id="main-card" onclick="speakWord(sessionPool[sessionIndex]?.word, true)">
     <div class="card-meta">
       <span id="q-no">#0000</span> / <span id="q-part">PART</span>
     </div>
@@ -461,7 +519,6 @@
     <div class="hint-sub">[TAP CARD TO REPEAT]</div>
   </div>
 
-  <!-- 4択＋マスク -->
   <div class="choices-wrapper">
     <div class="choices">
       <button class="choice-btn" onclick="submitAnswer(0)" id="c-0"><span class="choice-index">01</span><span class="choice-text"></span></button>
@@ -482,6 +539,43 @@
   </div>
 </div>
 
+<!-- 【NEW】RESULT SCREEN -->
+<div class="container" id="screen-result" style="display: none;">
+  <div class="header">
+    <div class="header-title">SESSION RESULT</div>
+    <div id="res-time">TIME: 00:00</div>
+  </div>
+
+  <div class="summary-box">
+    <div class="stat-card">
+      <span class="stat-label">ACCURACY</span>
+      <span class="stat-value" id="res-accuracy">0%</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">SCORE</span>
+      <span class="stat-value" id="res-score">0 / 0</span>
+    </div>
+  </div>
+
+  <div class="hint-sub" style="margin-top:0;">[TAP WORD TO PRONOUNCE]</div>
+  <div class="list-scroll" id="res-list"></div>
+
+  <button class="btn-main" onclick="closeResult()">RETURN TO DASHBOARD</button>
+</div>
+
+<!-- 【NEW】MISTAKE LOG SCREEN -->
+<div class="container" id="screen-mistakes" style="display: none;">
+  <div class="header">
+    <div class="header-title">MISTAKE LOG (RANKING)</div>
+    <button class="btn-toggle" onclick="closeMistakeList()">BACK</button>
+  </div>
+
+  <div class="hint-sub" style="margin-top:0;">SORTED BY ERROR COUNT / TAP TO PRONOUNCE</div>
+  <div class="list-scroll" id="mistake-list"></div>
+
+  <button class="btn-outline" onclick="closeMistakeList()">RETURN TO DASHBOARD</button>
+</div>
+
 <script>
   const DAY_MS = 24 * 60 * 60 * 1000;
   const SRS_INTERVALS = [1 * DAY_MS, 3 * DAY_MS, 7 * DAY_MS, 14 * DAY_MS];
@@ -493,6 +587,8 @@
   let sessionPool = [];
   let sessionIndex = 0;
   let sessionChoices = [];
+  let sessionResults = [];
+  let sessionSeconds = 0;
   let sessionLocked = false;
   let timerInterval = null;
 
@@ -527,7 +623,6 @@
     userPrefs.maskMode = !userPrefs.maskMode;
     savePreferences();
     updateControlButtons();
-    // 現在表示中の問題に即時反映
     const maskEl = document.getElementById("choices-mask");
     if (!sessionLocked) {
       maskEl.style.display = userPrefs.maskMode ? "flex" : "none";
@@ -557,7 +652,8 @@
           part: d[3],
           status: "new",
           stage: 0,
-          nextReview: 0
+          nextReview: 0,
+          wrongCount: 0
         }));
         saveDatabase();
       } else {
@@ -598,9 +694,10 @@
     if (totalWords === 0) return;
 
     const now = Date.now();
-    let cWrong = 0, cDue = 0, cLearning = 0, cMastered = 0, cNew = 0;
+    let cWrong = 0, cDue = 0, cLearning = 0, cMastered = 0, cNew = 0, cMistakeWords = 0;
 
     db.forEach(item => {
+      if ((item.wrongCount || 0) > 0) cMistakeWords++;
       if (item.status === "wrong") cWrong++;
       else if (item.status === "learning") {
         if (item.nextReview <= now) cDue++;
@@ -615,6 +712,7 @@
     document.getElementById("count-learning").textContent = cLearning;
     document.getElementById("count-mastered").textContent = cMastered;
     document.getElementById("count-new").textContent = cNew;
+    document.getElementById("mistake-total-count").textContent = cMistakeWords;
 
     const progressScore = cMastered + ((cLearning + cDue) * 0.5);
     const percent = ((progressScore / totalWords) * 100).toFixed(1);
@@ -650,6 +748,8 @@
     }
 
     sessionIndex = 0;
+    sessionResults = [];
+    sessionSeconds = 0;
     document.getElementById("screen-home").style.display = "none";
     document.getElementById("screen-quiz").style.display = "flex";
 
@@ -657,7 +757,7 @@
     renderQuestion();
   }
 
-  // ===== 意味の重複・類義語衝突を防ぐフィルターエンジン =====
+  // ===== トラップ＆重複排除エンジン =====
   function extractMeaningTokens(meaningStr) {
     return meaningStr
       .split(/[，、,\/・\s]+/)
@@ -691,7 +791,6 @@
     return matches;
   }
 
-  // 高精度トラップ＆重複排除
   function pickTrapDummies(current) {
     let candidates = db.filter(w => w.no !== current.no);
 
@@ -699,7 +798,6 @@
       let score = 0;
       if (c.part === current.part) score += 6;
       score += getSimilarity(current.word, c.word);
-      // 少しランダム性を混ぜて、毎回まったく同じ固定ダミーにならないように調整
       score += Math.random() * 2.5;
       c._trapScore = score;
     });
@@ -707,14 +805,10 @@
     candidates.sort((a, b) => b._trapScore - a._trapScore);
 
     const selectedDummies = [];
-
     for (let cand of candidates) {
       if (selectedDummies.length >= 3) break;
-
-      // 1. 正解の意味とキーワードが1つでも被るならスキップ (capacity vs capability 等を完全防止)
       if (hasMeaningOverlap(current.meaning, cand.meaning)) continue;
 
-      // 2. すでに選ばれた他のダミーと意味が被るならスキップ (同じ選択肢出現による2択運ゲーを防止)
       let overlapWithOthers = false;
       for (let sel of selectedDummies) {
         if (hasMeaningOverlap(sel.meaning, cand.meaning)) {
@@ -727,7 +821,6 @@
       selectedDummies.push(cand);
     }
 
-    // 万が一3つ埋まらなかった場合の安全策（全体から未重複で補完）
     if (selectedDummies.length < 3) {
       for (let cand of candidates) {
         if (selectedDummies.length >= 3) break;
@@ -775,12 +868,11 @@
       btn.querySelector(".choice-text").textContent = sessionChoices[i].text;
     }
 
-    // マスクモード制御
     const maskEl = document.getElementById("choices-mask");
     maskEl.style.display = userPrefs.maskMode ? "flex" : "none";
 
     if (userPrefs.autoAudio) {
-      speakCurrent();
+      speakWord(current.word, true);
     }
   }
 
@@ -817,11 +909,19 @@
       dbItem.status = "wrong";
       dbItem.stage = 0;
       dbItem.nextReview = 0;
+      dbItem.wrongCount = (dbItem.wrongCount || 0) + 1;
     }
+
+    sessionResults.push({
+      no: currentTarget.no,
+      word: currentTarget.word,
+      meaning: currentTarget.meaning,
+      isCorrect: isCorrect
+    });
 
     userStats.totalSolved++;
     saveDatabase();
-    if (userPrefs.autoAudio) speakCurrent();
+    if (userPrefs.autoAudio) speakWord(currentTarget.word, true);
 
     setTimeout(() => {
       sessionIndex++;
@@ -829,7 +929,6 @@
     }, isCorrect ? 700 : 1400);
   }
 
-  // 「わからない（パス）」ボタン：マスク状態でも即正解を見せてWRONG登録
   function markUnknown() {
     if (sessionLocked) return;
     sessionLocked = true;
@@ -843,10 +942,18 @@
     dbItem.status = "wrong";
     dbItem.stage = 0;
     dbItem.nextReview = 0;
+    dbItem.wrongCount = (dbItem.wrongCount || 0) + 1;
+
+    sessionResults.push({
+      no: currentTarget.no,
+      word: currentTarget.word,
+      meaning: currentTarget.meaning,
+      isCorrect: false
+    });
 
     userStats.totalSolved++;
     saveDatabase();
-    if (userPrefs.autoAudio) speakCurrent();
+    if (userPrefs.autoAudio) speakWord(currentTarget.word, true);
 
     setTimeout(() => {
       sessionIndex++;
@@ -854,6 +961,7 @@
     }, 1300);
   }
 
+  // ===== セッション終了 & リザルト画面表示 =====
   function finishSession() {
     stopTimer();
     const today = getTodayString();
@@ -863,8 +971,47 @@
     }
     saveStats();
 
-    alert("SESSION COMPLETED");
     document.getElementById("screen-quiz").style.display = "none";
+    renderResultScreen();
+    document.getElementById("screen-result").style.display = "flex";
+  }
+
+  function renderResultScreen() {
+    const total = sessionResults.length;
+    const correct = sessionResults.filter(r => r.isCorrect).length;
+    const acc = total > 0 ? ((correct / total) * 100).toFixed(0) : 0;
+
+    const mins = String(Math.floor(sessionSeconds / 60)).padStart(2, '0');
+    const secs = String(sessionSeconds % 60).padStart(2, '0');
+
+    document.getElementById("res-time").textContent = `TIME: ${mins}:${secs}`;
+    document.getElementById("res-accuracy").textContent = `${acc}%`;
+    document.getElementById("res-score").textContent = `${correct} / ${total}`;
+
+    const listEl = document.getElementById("res-list");
+    listEl.innerHTML = "";
+
+    sessionResults.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "list-item";
+      div.onclick = () => speakWord(item.word, false);
+
+      const badgeClass = item.isCorrect ? "badge-ok" : "badge-ng";
+      const badgeText = item.isCorrect ? "OK" : "MISS";
+
+      div.innerHTML = `
+        <div class="list-item-left">
+          <div class="list-word">#${item.no} ${item.word}</div>
+          <div class="list-meaning">${item.meaning}</div>
+        </div>
+        <div class="list-badge ${badgeClass}">${badgeText}</div>
+      `;
+      listEl.appendChild(div);
+    });
+  }
+
+  function closeResult() {
+    document.getElementById("screen-result").style.display = "none";
     document.getElementById("screen-home").style.display = "flex";
     updateDashboard();
   }
@@ -880,21 +1027,73 @@
     }
   }
 
-  function speakCurrent() {
-    if (!sessionPool[sessionIndex]) return;
+  // ===== 間違えた回数リスト画面 =====
+  function openMistakeList() {
+    document.getElementById("screen-home").style.display = "none";
+    const listEl = document.getElementById("mistake-list");
+    listEl.innerHTML = "";
+
+    // 間違えた回数があるものを抽出して多い順にソート
+    const mistakes = db
+      .filter(w => (w.wrongCount || 0) > 0)
+      .sort((a, b) => {
+        if ((b.wrongCount || 0) !== (a.wrongCount || 0)) {
+          return (b.wrongCount || 0) - (a.wrongCount || 0);
+        }
+        return a.no - b.no;
+      });
+
+    if (mistakes.length === 0) {
+      listEl.innerHTML = `<div class="empty-msg">NO MISTAKES RECORDED YET</div>`;
+    } else {
+      mistakes.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.onclick = () => speakWord(item.word, false);
+
+        div.innerHTML = `
+          <div class="list-item-left">
+            <div class="list-word">#${item.no} ${item.word}</div>
+            <div class="list-meaning">${item.meaning}</div>
+          </div>
+          <div class="list-badge badge-err">${item.wrongCount} ERR</div>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    document.getElementById("screen-mistakes").style.display = "flex";
+  }
+
+  function closeMistakeList() {
+    document.getElementById("screen-mistakes").style.display = "none";
+    document.getElementById("screen-home").style.display = "flex";
+  }
+
+  // ===== 音声・タイマー・ユーティリティ =====
+  function speakWord(wordText, animateCard) {
+    if (!wordText) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(sessionPool[sessionIndex].word);
+    const utter = new SpeechSynthesisUtterance(wordText);
     utter.lang = 'en-US';
     utter.rate = 0.95;
 
-    const card = document.getElementById("main-card");
-    utter.onstart = () => card.classList.add("speaking");
-    utter.onend = () => card.classList.remove("speaking");
+    if (animateCard) {
+      const card = document.getElementById("main-card");
+      utter.onstart = () => card.classList.add("speaking");
+      utter.onend = () => card.classList.remove("speaking");
+    }
     window.speechSynthesis.speak(utter);
   }
 
-  function startTimer() { timerInterval = setInterval(() => { userStats.totalSeconds++; }, 1000); }
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      userStats.totalSeconds++;
+      sessionSeconds++;
+    }, 1000);
+  }
   function stopTimer() { clearInterval(timerInterval); }
+
   function getTodayString() {
     const d = new Date();
     return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
