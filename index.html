@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>VOCABULARY SYSTEM (3400)</title>
 
-  <!-- GitHub Pages / PWA スマホ全画面アプリ化設定 -->
   <link rel="manifest" href="./manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -16,6 +15,7 @@
     :root {
       --bg: #000000;
       --surface: #0a0a0a;
+      --surface-alt: #121212;
       --border: #262626;
       --border-focus: #525252;
       --text: #ededed;
@@ -24,6 +24,7 @@
       --correct: #22c55e;
       --wrong: #ef4444;
       --review: #facc15;
+      --info: #38bdf8;
     }
 
     * {
@@ -41,40 +42,56 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start;
       padding: 16px;
     }
 
     .container {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      padding-bottom: 24px;
     }
 
     .header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--border);
       font-family: monospace;
       font-size: 11px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
     }
 
     .header-title { font-weight: 700; color: var(--text); }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
 
-    /* 達成度ゲージ */
+    .btn-mini {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: monospace;
+      font-size: 10px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .btn-mini:active { border-color: var(--accent); color: var(--accent); }
+    .btn-mini.synced { color: var(--correct); border-color: #14532d; }
+    .btn-mini.syncing { color: var(--review); border-color: #713f12; }
+    .btn-mini.error { color: var(--wrong); border-color: #7f1d1d; }
+
+    /* 達成度・ノルマゲージ */
     .progress-section {
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 14px 16px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .progress-labels {
@@ -85,7 +102,7 @@
     }
 
     .progress-title { font-size: 10px; color: var(--text-muted); }
-    .progress-percent { font-size: 22px; font-weight: 700; color: var(--accent); }
+    .progress-percent { font-size: 20px; font-weight: 700; color: var(--accent); }
 
     .gauge-track {
       width: 100%;
@@ -97,6 +114,7 @@
     .gauge-segment-mastered { background: var(--correct); height: 100%; width: 0%; transition: width 0.3s; }
     .gauge-segment-learning { background: var(--review); height: 100%; width: 0%; transition: width 0.3s; }
     .gauge-segment-wrong { background: var(--wrong); height: 100%; width: 0%; transition: width 0.3s; }
+    .gauge-segment-quota { background: var(--accent); height: 100%; width: 0%; transition: width 0.3s; }
 
     .progress-detail {
       display: flex;
@@ -106,33 +124,55 @@
       color: var(--text-muted);
     }
 
-    /* 指標 */
+    /* D-DAY & 目標バー */
+    .dday-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      font-family: monospace;
+    }
+    .dday-tag { font-size: 16px; font-weight: 700; color: var(--accent); }
+    .quota-text { font-size: 11px; color: var(--text-muted); }
+    .quota-text b { color: var(--accent); }
+
+    /* 指標グリッド */
     .dashboard-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
 
     .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 12px 8px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
 
-    .stat-label { font-family: monospace; font-size: 9px; color: var(--text-muted); }
+    .stat-label { font-family: monospace; font-size: 9px; color: var(--text-muted); letter-spacing: 0.05em; }
     .stat-value { font-family: monospace; font-size: 16px; font-weight: 700; color: var(--accent); }
+    .stat-sub { font-family: monospace; font-size: 9px; color: var(--text-muted); }
+    .stat-sub.up { color: var(--correct); }
+    .stat-sub.down { color: var(--wrong); }
 
     /* 内訳 */
     .breakdown-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 14px 16px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       font-family: monospace;
       font-size: 11px;
     }
@@ -141,9 +181,9 @@
       display: flex;
       justify-content: space-between;
       border-bottom: 1px dashed #1a1a1a;
-      padding-bottom: 5px;
+      padding-bottom: 4px;
     }
-    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row:last-child { border-bottom: none; padding-bottom: 0; }
 
     .tag-wrong { color: var(--wrong); }
     .tag-due { color: var(--review); }
@@ -151,16 +191,16 @@
 
     .config-box { display: flex; gap: 8px; }
 
-    .select-input {
+    .select-input, .text-input {
       flex: 1;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       font-family: monospace;
       font-size: 11px;
-      padding: 12px;
+      padding: 11px;
       outline: none;
-      cursor: pointer;
+      width: 100%;
     }
 
     .btn-main {
@@ -187,7 +227,7 @@
       font-family: monospace;
       font-size: 11px;
       letter-spacing: 0.05em;
-      padding: 12px;
+      padding: 11px;
       cursor: pointer;
       text-align: center;
       text-transform: uppercase;
@@ -214,12 +254,7 @@
       cursor: pointer;
       letter-spacing: 0.05em;
     }
-
-    .btn-toggle.active {
-      color: var(--accent);
-      border-color: var(--border-focus);
-      background: #141414;
-    }
+    .btn-toggle.active { color: var(--accent); border-color: var(--border-focus); background: #141414; }
 
     .card {
       background: var(--surface);
@@ -233,44 +268,12 @@
       min-height: 170px;
       cursor: pointer;
     }
-
     .card.speaking { border-color: var(--accent); }
 
-    .card-meta {
-      position: absolute;
-      top: 10px;
-      left: 12px;
-      font-family: monospace;
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    .card-priority {
-      position: absolute;
-      top: 10px;
-      right: 12px;
-      font-family: monospace;
-      font-size: 9px;
-      padding: 2px 5px;
-      border: 1px solid var(--border);
-    }
-
-    .word {
-      font-size: 32px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--accent);
-      text-align: center;
-      word-break: break-word;
-    }
-
-    .hint-sub {
-      margin-top: 8px;
-      font-family: monospace;
-      font-size: 9px;
-      color: var(--text-muted);
-      letter-spacing: 0.05em;
-    }
+    .card-meta { position: absolute; top: 10px; left: 12px; font-family: monospace; font-size: 10px; color: var(--text-muted); }
+    .card-priority { position: absolute; top: 10px; right: 12px; font-family: monospace; font-size: 9px; padding: 2px 5px; border: 1px solid var(--border); }
+    .word { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; color: var(--accent); text-align: center; word-break: break-word; }
+    .hint-sub { margin-top: 8px; font-family: monospace; font-size: 9px; color: var(--text-muted); letter-spacing: 0.05em; }
 
     .choices-wrapper { position: relative; width: 100%; }
     .choices { display: flex; flex-direction: column; gap: 8px; }
@@ -288,28 +291,10 @@
       align-items: center;
       transition: border-color 0.15s, background 0.15s;
     }
-
     .choice-btn:active { background: #141414; border-color: var(--border-focus); }
-
-    .choice-index {
-      font-family: monospace;
-      font-size: 10px;
-      color: var(--text-muted);
-      margin-right: 14px;
-      min-width: 16px;
-    }
-
-    .choice-btn.correct {
-      border-color: var(--correct) !important;
-      background: #051a0b !important;
-      color: #4ade80 !important;
-    }
-
-    .choice-btn.wrong {
-      border-color: var(--wrong) !important;
-      background: #1f0808 !important;
-      color: #f87171 !important;
-    }
+    .choice-index { font-family: monospace; font-size: 10px; color: var(--text-muted); margin-right: 14px; min-width: 16px; }
+    .choice-btn.correct { border-color: var(--correct) !important; background: #051a0b !important; color: #4ade80 !important; }
+    .choice-btn.wrong { border-color: var(--wrong) !important; background: #1f0808 !important; color: #f87171 !important; }
 
     .choices-mask {
       position: absolute;
@@ -329,7 +314,6 @@
     .mask-sub { font-family: monospace; font-size: 9px; color: var(--text-muted); }
 
     .footer-actions { display: flex; gap: 8px; }
-
     .btn-action {
       flex: 1;
       background: transparent;
@@ -343,13 +327,7 @@
       text-align: center;
     }
 
-    /* ===== リスト画面 / リザルト画面共通 ===== */
-    .summary-box {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
+    /* リスト画面 / リザルト画面 */
     .list-scroll {
       max-height: 55vh;
       overflow-y: auto;
@@ -358,7 +336,6 @@
       display: flex;
       flex-direction: column;
     }
-
     .list-item {
       padding: 12px 14px;
       border-bottom: 1px solid #1a1a1a;
@@ -370,64 +347,174 @@
     }
     .list-item:last-child { border-bottom: none; }
     .list-item:active { background: #141414; }
-
-    .list-item-left {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-    }
-
-    .list-word {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .list-meaning {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .list-badge {
-      font-family: monospace;
-      font-size: 10px;
-      padding: 3px 6px;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
+    .list-item-left { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .list-word { font-size: 15px; font-weight: 600; color: var(--accent); }
+    .list-meaning { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-badge { font-family: monospace; font-size: 10px; padding: 3px 6px; border: 1px solid var(--border); flex-shrink: 0; }
     .badge-ok { color: var(--correct); border-color: var(--correct); background: #051a0b; }
     .badge-ng { color: var(--wrong); border-color: var(--wrong); background: #1f0808; }
     .badge-err { color: var(--wrong); border-color: var(--border-focus); }
+    .empty-msg { padding: 30px; text-align: center; font-family: monospace; font-size: 11px; color: var(--text-muted); }
 
-    .empty-msg {
-      padding: 30px;
-      text-align: center;
+    /* ===== ANALYTICS (YEOLPUMTA STYLE) ===== */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-title {
+      font-family: monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #1a1a1a;
+      padding-bottom: 6px;
+    }
+
+    /* 偏差値・ランクカード */
+    .rank-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dev-num { font-family: monospace; font-size: 36px; font-weight: 700; color: var(--accent); line-height: 1; }
+    .tier-badge {
       font-family: monospace;
       font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border: 1px solid var(--accent);
+      background: #141414;
+      color: var(--accent);
+    }
+
+    /* 90日ヒートマップ */
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      gap: 3px;
+    }
+    .heat-cell {
+      aspect-ratio: 1 / 1;
+      background: #141414;
+      border: 1px solid #1c1c1c;
+    }
+    .heat-1 { background: #14532d; border-color: #166534; }
+    .heat-2 { background: #16a34a; border-color: #22c55e; }
+    .heat-3 { background: #4ade80; border-color: #86efac; }
+
+    /* 14日棒グラフ */
+    .bar-chart {
+      height: 110px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding-top: 16px;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+    }
+    .target-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed rgba(255,255,255,0.3);
+      pointer-events: none;
+    }
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+    }
+    .bar-fill {
+      width: 100%;
+      background: #404040;
+      min-height: 1px;
+      transition: height 0.3s;
+    }
+    .bar-fill.hit { background: var(--correct); }
+    .bar-fill.today { background: var(--accent); }
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: monospace;
+      font-size: 8px;
       color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* 24時間バー */
+    .hourly-chart {
+      height: 55px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hour-bar { flex: 1; background: #262626; min-height: 2px; }
+    .hour-bar.active { background: var(--info); }
+
+    /* 忘却曲線ステージ分布 */
+    .funnel-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: monospace;
+      font-size: 10px;
+    }
+    .funnel-label { width: 65px; color: var(--text-muted); }
+    .funnel-track { flex: 1; height: 8px; background: #141414; }
+    .funnel-bar { height: 100%; background: var(--accent); }
+    .funnel-val { width: 38px; text-align: right; color: var(--text); }
+
+    /* 設定モーダル */
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-family: monospace; font-size: 10px; color: var(--text-muted); }
+    textarea {
+      width: 100%;
+      height: 90px;
+      background: #000;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: monospace;
+      font-size: 10px;
+      padding: 8px;
+      outline: none;
     }
   </style>
 
-  <!-- 3400語ファイルの読み込み -->
+  <!-- 3400語データ -->
   <script src="./words.js"></script>
 </head>
 <body>
 
-<!-- HOME SCREEN -->
+<!-- ==================== 1. HOME SCREEN ==================== -->
 <div class="container" id="screen-home">
   <div class="header">
-    <div class="header-title">PRE-1 / DASHBOARD</div>
-    <div id="stat-today">DATE: ----.--.--</div>
+    <div class="header-title">PRE-1 / SYSTEM</div>
+    <div class="header-actions">
+      <button class="btn-mini" id="btn-sync-status" onclick="syncPushAndPull()">SYNC</button>
+      <button class="btn-mini" onclick="openConfig()">CONFIG</button>
+    </div>
+  </div>
+
+  <!-- D-DAY & 本日の目標進捗 -->
+  <div class="dday-bar">
+    <div class="dday-tag" id="disp-dday">D---</div>
+    <div class="quota-text">TODAY: <b id="disp-today-count">0</b> / <span id="disp-quota">50</span> WORDS</div>
   </div>
 
   <div class="progress-section">
     <div class="progress-labels">
-      <span class="progress-title">TOTAL PROGRESS</span>
+      <span class="progress-title">3400 MASTER PROGRESS</span>
       <span class="progress-percent" id="disp-percent">0.0%</span>
     </div>
     <div class="gauge-track">
@@ -436,7 +523,7 @@
       <div class="gauge-segment-wrong" id="bar-wrong"></div>
     </div>
     <div class="progress-detail">
-      <span>COMPLETED: <b id="disp-completed-count" style="color:var(--text)">0</b> / <span id="disp-total-count">0</span> WORDS</span>
+      <span>TOUCHED: <b id="disp-completed-count" style="color:var(--text)">0</b> / <span id="disp-total-count">0</span></span>
       <span id="disp-status-ratio">M:0 L:0 W:0</span>
     </div>
   </div>
@@ -451,7 +538,7 @@
       <span class="stat-value" id="disp-time">0 M</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">SOLVED</span>
+      <span class="stat-label">TOTAL SOLVED</span>
       <span class="stat-value" id="disp-solved">0</span>
     </div>
   </div>
@@ -489,16 +576,18 @@
   </div>
 
   <button class="btn-main" onclick="startSession()">START SESSION</button>
-  <button class="btn-outline" onclick="openMistakeList()">MISTAKE LOG (<span id="mistake-total-count">0</span>)</button>
+
+  <div class="grid-2">
+    <button class="btn-outline" onclick="openAnalytics()">ANALYTICS / 統計</button>
+    <button class="btn-outline" onclick="openMistakeList()">MISTAKES (<span id="mistake-total-count">0</span>)</button>
+  </div>
 </div>
 
-<!-- QUIZ SCREEN -->
+<!-- ==================== 2. QUIZ SCREEN ==================== -->
 <div class="container" id="screen-quiz" style="display: none;">
   <div class="header">
-    <div class="header-title" id="quiz-header">QUIZ</div>
-    <div class="header-title">
-      <span id="quiz-progress">01/10</span>
-    </div>
+    <div class="header-title">QUIZ SESSION</div>
+    <div class="header-title" id="quiz-progress">01/10</div>
   </div>
 
   <div class="quiz-progress-track">
@@ -511,9 +600,7 @@
   </div>
 
   <div class="card" id="main-card" onclick="speakWord(sessionPool[sessionIndex]?.word, true)">
-    <div class="card-meta">
-      <span id="q-no">#0000</span> / <span id="q-part">PART</span>
-    </div>
+    <div class="card-meta"><span id="q-no">#0000</span> / <span id="q-part">PART</span></div>
     <div class="card-priority" id="q-source">SRC</div>
     <div class="word" id="q-word">---</div>
     <div class="hint-sub">[TAP CARD TO REPEAT]</div>
@@ -526,7 +613,6 @@
       <button class="choice-btn" onclick="submitAnswer(2)" id="c-2"><span class="choice-index">03</span><span class="choice-text"></span></button>
       <button class="choice-btn" onclick="submitAnswer(3)" id="c-3"><span class="choice-index">04</span><span class="choice-text"></span></button>
     </div>
-
     <div class="choices-mask" id="choices-mask" onclick="revealChoices()" style="display: none;">
       <div class="mask-title">[ TAP TO REVEAL CHOICES ]</div>
       <div class="mask-sub">RECALL MEANING BEFORE CHECKING</div>
@@ -539,14 +625,13 @@
   </div>
 </div>
 
-<!-- 【NEW】RESULT SCREEN -->
+<!-- ==================== 3. RESULT SCREEN ==================== -->
 <div class="container" id="screen-result" style="display: none;">
   <div class="header">
     <div class="header-title">SESSION RESULT</div>
     <div id="res-time">TIME: 00:00</div>
   </div>
-
-  <div class="summary-box">
+  <div class="grid-2">
     <div class="stat-card">
       <span class="stat-label">ACCURACY</span>
       <span class="stat-value" id="res-accuracy">0%</span>
@@ -556,33 +641,207 @@
       <span class="stat-value" id="res-score">0 / 0</span>
     </div>
   </div>
-
   <div class="hint-sub" style="margin-top:0;">[TAP WORD TO PRONOUNCE]</div>
   <div class="list-scroll" id="res-list"></div>
-
   <button class="btn-main" onclick="closeResult()">RETURN TO DASHBOARD</button>
 </div>
 
-<!-- 【NEW】MISTAKE LOG SCREEN -->
+<!-- ==================== 4. MISTAKE LOG SCREEN ==================== -->
 <div class="container" id="screen-mistakes" style="display: none;">
   <div class="header">
     <div class="header-title">MISTAKE LOG (RANKING)</div>
-    <button class="btn-toggle" onclick="closeMistakeList()">BACK</button>
+    <button class="btn-mini" onclick="closeMistakeList()">BACK</button>
   </div>
-
   <div class="hint-sub" style="margin-top:0;">SORTED BY ERROR COUNT / TAP TO PRONOUNCE</div>
   <div class="list-scroll" id="mistake-list"></div>
-
   <button class="btn-outline" onclick="closeMistakeList()">RETURN TO DASHBOARD</button>
 </div>
 
+<!-- ==================== 5. ANALYTICS (YEOLPUMTA STYLE) ==================== -->
+<div class="container" id="screen-analytics" style="display: none;">
+  <div class="header">
+    <div class="header-title">ANALYTICS / 精密統計</div>
+    <button class="btn-mini" onclick="closeAnalytics()">BACK</button>
+  </div>
+
+  <!-- 1. 過去の自分との偏差値・立ち位置 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>DAILY EFFORT DEVIATION (VS PAST SELF)</span>
+      <span id="ana-percentile">TOP --%</span>
+    </div>
+    <div class="rank-hero">
+      <div>
+        <div class="dev-num" id="ana-deviation">50.0</div>
+        <div class="stat-sub" id="ana-dev-desc">CALCULATING BASELINE...</div>
+      </div>
+      <div class="tier-badge" id="ana-tier">TIER: NOVICE</div>
+    </div>
+  </div>
+
+  <!-- 2. 英検準1級 戦闘力＆合格予測 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>PRE-1 PREDICTION (出る順加重評価)</span>
+      <span id="ana-eta">ETA: -- DAYS</span>
+    </div>
+    <div class="grid-2">
+      <div class="stat-card">
+        <span class="stat-label">大問1 予想得点 (25問)</span>
+        <span class="stat-value" id="ana-pred-score">0.0 / 25</span>
+        <span class="stat-sub" id="ana-pred-acc">EST. ACC: 0%</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">語彙合格ライン確率</span>
+        <span class="stat-value" id="ana-pass-prob">0.0%</span>
+        <span class="stat-sub" id="ana-pace">PACE: 0.0 W/DAY</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 昨日・先週との比較 -->
+  <div class="grid-2">
+    <div class="stat-card">
+      <span class="stat-label">TODAY VS YESTERDAY</span>
+      <span class="stat-value" id="ana-today-w">0 W</span>
+      <span class="stat-sub" id="ana-vs-yesterday">+0 vs YESTERDAY</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">THIS WEEK VS LAST</span>
+      <span class="stat-value" id="ana-week-w">0 W</span>
+      <span class="stat-sub" id="ana-vs-lastweek">+0% vs LAST WEEK</span>
+    </div>
+  </div>
+
+  <!-- 4. 90日間ヒートマップ (草) -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>90-DAY ACTIVITY MATRIX</span>
+      <span id="ana-active-days">ACTIVE: 0 DAYS</span>
+    </div>
+    <div class="heatmap-grid" id="ana-heatmap"></div>
+  </div>
+
+  <!-- 5. 過去14日間の学習量 棒グラフ -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>14-DAY VOLUME CHART</span>
+      <span id="ana-target-lbl">GOAL: 50/D</span>
+    </div>
+    <div class="bar-chart" id="ana-barchart"></div>
+    <div class="bar-labels">
+      <span>14D AGO</span>
+      <span>7D AGO</span>
+      <span>TODAY</span>
+    </div>
+  </div>
+
+  <!-- 6. 正答率推移 折れ線グラフ (SVG) -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>14-DAY ACCURACY TREND</span>
+      <span id="ana-avg-acc">AVG: 0%</span>
+    </div>
+    <svg id="ana-linechart" viewBox="0 0 300 80" style="width:100%; height:80px; background:#050505; border:1px solid #1a1a1a;"></svg>
+  </div>
+
+  <!-- 7. 24時間 集中タイムライン -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>24-HOUR FOCUS DISTRIBUTION</span>
+      <span id="ana-peak-hour">PEAK: --:00</span>
+    </div>
+    <div class="hourly-chart" id="ana-hourly"></div>
+    <div class="bar-labels">
+      <span>00:00</span>
+      <span>06:00</span>
+      <span>12:00</span>
+      <span>18:00</span>
+      <span>23:00</span>
+    </div>
+  </div>
+
+  <!-- 8. 忘却曲線ステージ分布 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>SRS MEMORY FUNNEL (3400)</span>
+      <span>STAGE DISTRIBUTION</span>
+    </div>
+    <div id="ana-funnel" style="display:flex; flex-direction:column; gap:6px;"></div>
+  </div>
+
+  <button class="btn-outline" onclick="closeAnalytics()">RETURN TO DASHBOARD</button>
+</div>
+
+<!-- ==================== 6. CONFIG & CLOUD SYNC SCREEN ==================== -->
+<div class="container" id="screen-config" style="display: none;">
+  <div class="header">
+    <div class="header-title">CONFIG & CLOUD SYNC</div>
+    <button class="btn-mini" onclick="closeConfig()">BACK</button>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>CLOUD SYNC (SUPABASE)</span><span id="cfg-sync-info">READY</span></div>
+    <div class="form-group">
+      <label class="form-label">SYNC ID (全端末で共通の合言葉を決めてください)</label>
+      <input type="text" class="text-input" id="cfg-sync-id" placeholder="例: my_vocab_2026">
+    </div>
+    <div class="grid-2">
+      <button class="btn-outline" onclick="manualPush()">PUSH (上書き保存)</button>
+      <button class="btn-outline" onclick="manualPull()">PULL (データ復元)</button>
+    </div>
+    <p style="font-family:monospace; font-size:9px; color:var(--text-muted);">
+      ※別端末で開いたときは、同じ合言葉を入れて「PULL」を押すと全ての記録が復元されます。以後は自動で同期されます。
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>GOALS & D-DAY</span></div>
+    <div class="form-group">
+      <label class="form-label">TARGET EXAM DATE (試験日)</label>
+      <input type="date" class="text-input" id="cfg-exam-date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">DAILY WORD GOAL (1日の目標語数)</label>
+      <input type="number" class="text-input" id="cfg-daily-goal" min="10" max="500">
+    </div>
+    <button class="btn-main" onclick="saveGoals()">SAVE SETTINGS</button>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>MANUAL BACKUP (保険)</span></div>
+    <button class="btn-outline" onclick="exportBackupText()">EXPORT JSON TO BOX</button>
+    <textarea id="cfg-backup-box" placeholder="バックアップ用テキストが表示されます..."></textarea>
+    <button class="btn-outline" onclick="importBackupText()">IMPORT FROM BOX</button>
+  </div>
+</div>
+
 <script>
+  // ===== SUPABASE CONFIG =====
+  const SUPABASE_URL = "https://pnnolskuxgzmxobsyqtp.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_FfOrqD4dKMP3hkdpAuQKEw_DhqjQarb";
+  const SUPABASE_TABLE = "vocab_sync";
+
   const DAY_MS = 24 * 60 * 60 * 1000;
   const SRS_INTERVALS = [1 * DAY_MS, 3 * DAY_MS, 7 * DAY_MS, 14 * DAY_MS];
 
   let db = [];
-  let userStats = { streak: 0, lastDate: "", totalSeconds: 0, totalSolved: 0 };
-  let userPrefs = { maskMode: false, autoAudio: true };
+  let userStats = {
+    streak: 0,
+    lastDate: "",
+    totalSeconds: 0,
+    totalSolved: 0,
+    dailyLogs: {},   // { "2026-10-24": { solved: 0, correct: 0, seconds: 0 } }
+    hourlyLogs: new Array(24).fill(0)
+  };
+  let userPrefs = {
+    maskMode: false,
+    autoAudio: true,
+    syncId: "default_eiken_user",
+    examDate: "",
+    dailyGoal: 50,
+    lastUpdated: 0
+  };
 
   let sessionPool = [];
   let sessionIndex = 0;
@@ -592,105 +851,221 @@
   let sessionLocked = false;
   let timerInterval = null;
 
-  window.onload = function() {
+  window.onload = async function() {
     loadPreferences();
     loadDatabase();
     loadStats();
     updateDashboard();
+
+    // 起動時にクラウドと静かに同期チェック
+    if (userPrefs.syncId) {
+      await autoSyncOnBoot();
+    }
   };
 
   function loadPreferences() {
     const raw = localStorage.getItem("v_system_prefs_v1");
-    if (raw) userPrefs = JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      userPrefs = { ...userPrefs, ...parsed };
+    }
     updateControlButtons();
   }
-
   function savePreferences() {
     localStorage.setItem("v_system_prefs_v1", JSON.stringify(userPrefs));
-  }
-
-  function updateControlButtons() {
-    const maskBtn = document.getElementById("btn-mask-toggle");
-    maskBtn.textContent = `MASK: ${userPrefs.maskMode ? "ON" : "OFF"}`;
-    maskBtn.classList.toggle("active", userPrefs.maskMode);
-
-    const audioBtn = document.getElementById("btn-auto-toggle");
-    audioBtn.textContent = `AUTO AUDIO: ${userPrefs.autoAudio ? "ON" : "OFF"}`;
-    audioBtn.classList.toggle("active", userPrefs.autoAudio);
-  }
-
-  function toggleMaskMode() {
-    userPrefs.maskMode = !userPrefs.maskMode;
-    savePreferences();
-    updateControlButtons();
-    const maskEl = document.getElementById("choices-mask");
-    if (!sessionLocked) {
-      maskEl.style.display = userPrefs.maskMode ? "flex" : "none";
-    }
-  }
-
-  function toggleAutoAudio() {
-    userPrefs.autoAudio = !userPrefs.autoAudio;
-    savePreferences();
-    updateControlButtons();
-  }
-
-  function revealChoices() {
-    document.getElementById("choices-mask").style.display = "none";
   }
 
   function loadDatabase() {
     const raw = localStorage.getItem("v_system_db_final");
     if (raw) {
       db = JSON.parse(raw);
+    } else if (typeof RAW_WORDS !== "undefined" && RAW_WORDS.length > 0) {
+      db = RAW_WORDS.map(d => ({
+        no: d[0], word: d[1], meaning: d[2], part: d[3],
+        status: "new", stage: 0, nextReview: 0, wrongCount: 0
+      }));
+      saveDatabase();
     } else {
-      if (typeof RAW_WORDS !== "undefined" && RAW_WORDS.length > 0) {
-        db = RAW_WORDS.map(d => ({
-          no: d[0],
-          word: d[1],
-          meaning: d[2],
-          part: d[3],
-          status: "new",
-          stage: 0,
-          nextReview: 0,
-          wrongCount: 0
-        }));
-        saveDatabase();
-      } else {
-        alert("words.js が見つかりません。同じフォルダに置いてください。");
-      }
+      alert("words.js が見つかりません。");
     }
   }
-
   function saveDatabase() {
     localStorage.setItem("v_system_db_final", JSON.stringify(db));
   }
 
   function loadStats() {
     const raw = localStorage.getItem("v_system_stats_final");
-    if (raw) userStats = JSON.parse(raw);
-
-    const todayStr = getTodayString();
-    document.getElementById("stat-today").textContent = `DATE: ${todayStr}`;
-
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      userStats = { ...userStats, ...parsed };
+      if (!userStats.dailyLogs) userStats.dailyLogs = {};
+      if (!userStats.hourlyLogs || userStats.hourlyLogs.length !== 24) {
+        userStats.hourlyLogs = new Array(24).fill(0);
+      }
+    }
+    const todayKey = getDateKey(new Date());
     if (userStats.lastDate) {
-      const diffDays = getDayDiff(userStats.lastDate, todayStr);
-      if (diffDays > 1) userStats.streak = 0;
+      const diff = getDayDiff(userStats.lastDate, todayKey);
+      if (diff > 1) userStats.streak = 0;
     }
   }
-
   function saveStats() {
     localStorage.setItem("v_system_stats_final", JSON.stringify(userStats));
   }
 
+  // ===== クラウド同期エンジン (Supabase REST API) =====
+  function setSyncIndicator(state, text) {
+    const btn = document.getElementById("btn-sync-status");
+    btn.className = "btn-mini " + state;
+    btn.textContent = text;
+  }
+
+  // 変更のある単語だけをコンパクトにまとめる（通信量削減）
+  function buildSyncPayload() {
+    const progressMap = {};
+    db.forEach(w => {
+      if (w.status !== "new" || (w.wrongCount || 0) > 0) {
+        progressMap[w.no] = [w.status, w.stage, w.nextReview, w.wrongCount || 0];
+      }
+    });
+    userPrefs.lastUpdated = Date.now();
+    savePreferences();
+
+    return {
+      sync_id: userPrefs.syncId,
+      updated_at: new Date().toISOString(),
+      data: {
+        updatedAt: userPrefs.lastUpdated,
+        userStats: userStats,
+        userPrefs: { examDate: userPrefs.examDate, dailyGoal: userPrefs.dailyGoal },
+        progressMap: progressMap
+      }
+    };
+  }
+
+  function applySyncPayload(cloudData) {
+    if (!cloudData || !cloudData.progressMap) return;
+    const map = cloudData.progressMap;
+    db.forEach(w => {
+      if (map[w.no]) {
+        const [st, stg, nr, wc] = map[w.no];
+        w.status = st;
+        w.stage = stg;
+        w.nextReview = nr;
+        w.wrongCount = wc;
+      } else {
+        w.status = "new"; w.stage = 0; w.nextReview = 0; w.wrongCount = 0;
+      }
+    });
+    if (cloudData.userStats) {
+      userStats = { ...userStats, ...cloudData.userStats };
+    }
+    if (cloudData.userPrefs) {
+      userPrefs.examDate = cloudData.userPrefs.examDate || "";
+      userPrefs.dailyGoal = cloudData.userPrefs.dailyGoal || 50;
+    }
+    userPrefs.lastUpdated = cloudData.updatedAt || Date.now();
+    saveDatabase();
+    saveStats();
+    savePreferences();
+    updateDashboard();
+  }
+
+  async function pushToSupabase(silent = false) {
+    if (!userPrefs.syncId) return;
+    setSyncIndicator("syncing", "SYNCING");
+    try {
+      const payload = buildSyncPayload();
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates"
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      setSyncIndicator("synced", "SYNCED");
+      if (!silent) alert("クラウドへの保存が完了しました。");
+    } catch (e) {
+      setSyncIndicator("error", "ERR");
+      if (!silent) alert("同期エラー: Supabaseのテーブル設定や通信を確認してください。\n" + e.message);
+    }
+  }
+
+  async function pullFromSupabase(silent = false) {
+    if (!userPrefs.syncId) return null;
+    setSyncIndicator("syncing", "LOADING");
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?sync_id=eq.${encodeURIComponent(userPrefs.syncId)}&select=*`, {
+        method: "GET",
+        headers: { "apikey": SUPABASE_KEY }
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const rows = await res.json();
+      if (rows.length > 0 && rows[0].data) {
+        setSyncIndicator("synced", "SYNCED");
+        return rows[0].data;
+      }
+      setSyncIndicator("", "NO DATA");
+      return null;
+    } catch (e) {
+      setSyncIndicator("error", "OFFLINE");
+      if (!silent) alert("読み込みエラー: " + e.message);
+      return null;
+    }
+  }
+
+  async function autoSyncOnBoot() {
+    const cloudData = await pullFromSupabase(true);
+    if (cloudData) {
+      // クラウドのデータのほうが総解答数が多いか更新日時が新しければ取り込む
+      if ((cloudData.userStats?.totalSolved || 0) > userStats.totalSolved ||
+          (cloudData.updatedAt || 0) > (userPrefs.lastUpdated || 0)) {
+        applySyncPayload(cloudData);
+      } else if (userStats.totalSolved > (cloudData.userStats?.totalSolved || 0)) {
+        await pushToSupabase(true);
+      }
+    } else if (userStats.totalSolved > 0) {
+      await pushToSupabase(true);
+    }
+  }
+
+  async function syncPushAndPull() {
+    const cloudData = await pullFromSupabase(true);
+    if (cloudData && (cloudData.userStats?.totalSolved || 0) > userStats.totalSolved) {
+      if (confirm("クラウド側に新しいデータがあります。取り込みますか？")) {
+        applySyncPayload(cloudData);
+        return;
+      }
+    }
+    await pushToSupabase(false);
+  }
+
+  // ===== DASHBOARD =====
   function updateDashboard() {
     document.getElementById("disp-streak").textContent = `${userStats.streak} D`;
     document.getElementById("disp-time").textContent = `${Math.floor(userStats.totalSeconds / 60)} M`;
     document.getElementById("disp-solved").textContent = userStats.totalSolved;
 
+    // D-DAY計算
+    const ddayEl = document.getElementById("disp-dday");
+    if (userPrefs.examDate) {
+      const todayKey = getDateKey(new Date());
+      const diff = getDayDiff(todayKey, userPrefs.examDate);
+      ddayEl.textContent = diff >= 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
+    } else {
+      ddayEl.textContent = "D-SET";
+    }
+
+    const todayKey = getDateKey(new Date());
+    const todaySolved = userStats.dailyLogs[todayKey]?.solved || 0;
+    document.getElementById("disp-today-count").textContent = todaySolved;
+    document.getElementById("disp-quota").textContent = userPrefs.dailyGoal || 50;
+
     const totalWords = db.length;
     document.getElementById("disp-total-count").textContent = totalWords;
-
     if (totalWords === 0) return;
 
     const now = Date.now();
@@ -723,10 +1098,33 @@
     document.getElementById("bar-mastered").style.width = `${(cMastered / totalWords) * 100}%`;
     document.getElementById("bar-learning").style.width = `${((cLearning + cDue) / totalWords) * 100}%`;
     document.getElementById("bar-wrong").style.width = `${(cWrong / totalWords) * 100}%`;
-
-    document.getElementById("disp-status-ratio").textContent = 
-      `M:${cMastered} L:${cLearning + cDue} W:${cWrong}`;
+    document.getElementById("disp-status-ratio").textContent = `M:${cMastered} L:${cLearning + cDue} W:${cWrong}`;
   }
+
+  // ===== QUIZ LOGIC =====
+  function updateControlButtons() {
+    const maskBtn = document.getElementById("btn-mask-toggle");
+    maskBtn.textContent = `MASK: ${userPrefs.maskMode ? "ON" : "OFF"}`;
+    maskBtn.classList.toggle("active", userPrefs.maskMode);
+
+    const audioBtn = document.getElementById("btn-auto-toggle");
+    audioBtn.textContent = `AUTO AUDIO: ${userPrefs.autoAudio ? "ON" : "OFF"}`;
+    audioBtn.classList.toggle("active", userPrefs.autoAudio);
+  }
+  function toggleMaskMode() {
+    userPrefs.maskMode = !userPrefs.maskMode;
+    savePreferences();
+    updateControlButtons();
+    if (!sessionLocked) {
+      document.getElementById("choices-mask").style.display = userPrefs.maskMode ? "flex" : "none";
+    }
+  }
+  function toggleAutoAudio() {
+    userPrefs.autoAudio = !userPrefs.autoAudio;
+    savePreferences();
+    updateControlButtons();
+  }
+  function revealChoices() { document.getElementById("choices-mask").style.display = "none"; }
 
   function startSession() {
     const limit = parseInt(document.getElementById("select-count").value, 10);
@@ -741,97 +1139,59 @@
                       .map(w => ({ ...w, sourceType: "NEW" }));
 
     sessionPool = [...wrongList, ...dueList, ...newList].slice(0, limit);
-
-    if (sessionPool.length === 0) {
-      alert("ALL REVIEWS ARE UP TO DATE.");
-      return;
-    }
+    if (sessionPool.length === 0) return alert("ALL REVIEWS ARE UP TO DATE.");
 
     sessionIndex = 0;
     sessionResults = [];
     sessionSeconds = 0;
     document.getElementById("screen-home").style.display = "none";
     document.getElementById("screen-quiz").style.display = "flex";
-
     startTimer();
     renderQuestion();
   }
 
-  // ===== トラップ＆重複排除エンジン =====
-  function extractMeaningTokens(meaningStr) {
-    return meaningStr
-      .split(/[，、,\/・\s]+/)
+  // 重複・類義語衝突回避トラップ
+  function extractMeaningTokens(str) {
+    return str.split(/[，、,\/・\s]+/)
       .map(s => s.replace(/^[をにがはでの〜～]+|[するな]+$/g, "").trim())
       .filter(s => s.length >= 2);
   }
-
-  function hasMeaningOverlap(meaningA, meaningB) {
-    if (meaningA === meaningB) return true;
-    const tokensA = extractMeaningTokens(meaningA);
-    const tokensB = extractMeaningTokens(meaningB);
-
-    for (let tA of tokensA) {
-      for (let tB of tokensB) {
-        if (tA === tB || tA.includes(tB) || tB.includes(tA)) {
-          return true;
-        }
-      }
-    }
+  function hasMeaningOverlap(a, b) {
+    if (a === b) return true;
+    const tA = extractMeaningTokens(a), tB = extractMeaningTokens(b);
+    for (let x of tA) for (let y of tB) if (x === y || x.includes(y) || y.includes(x)) return true;
     return false;
   }
-
   function getSimilarity(a, b) {
     const s1 = a.toLowerCase(), s2 = b.toLowerCase();
-    let matches = 0;
-    if (s1.slice(0, 3) === s2.slice(0, 3)) matches += 5;
-    else if (s1.slice(0, 2) === s2.slice(0, 2)) matches += 3;
-    for (let char of s1) {
-      if (s2.includes(char)) matches++;
-    }
-    return matches;
+    let m = 0;
+    if (s1.slice(0, 3) === s2.slice(0, 3)) m += 5;
+    else if (s1.slice(0, 2) === s2.slice(0, 2)) m += 3;
+    for (let ch of s1) if (s2.includes(ch)) m++;
+    return m;
   }
-
   function pickTrapDummies(current) {
-    let candidates = db.filter(w => w.no !== current.no);
-
-    candidates.forEach(c => {
-      let score = 0;
-      if (c.part === current.part) score += 6;
-      score += getSimilarity(current.word, c.word);
-      score += Math.random() * 2.5;
-      c._trapScore = score;
+    let cands = db.filter(w => w.no !== current.no);
+    cands.forEach(c => {
+      let s = (c.part === current.part ? 6 : 0) + getSimilarity(current.word, c.word) + Math.random() * 2.5;
+      c._trapScore = s;
     });
+    cands.sort((a, b) => b._trapScore - a._trapScore);
 
-    candidates.sort((a, b) => b._trapScore - a._trapScore);
-
-    const selectedDummies = [];
-    for (let cand of candidates) {
-      if (selectedDummies.length >= 3) break;
+    const picked = [];
+    for (let cand of cands) {
+      if (picked.length >= 3) break;
       if (hasMeaningOverlap(current.meaning, cand.meaning)) continue;
-
-      let overlapWithOthers = false;
-      for (let sel of selectedDummies) {
-        if (hasMeaningOverlap(sel.meaning, cand.meaning)) {
-          overlapWithOthers = true;
-          break;
-        }
-      }
-      if (overlapWithOthers) continue;
-
-      selectedDummies.push(cand);
+      if (picked.some(p => hasMeaningOverlap(p.meaning, cand.meaning))) continue;
+      picked.push(cand);
     }
-
-    if (selectedDummies.length < 3) {
-      for (let cand of candidates) {
-        if (selectedDummies.length >= 3) break;
-        const alreadyIn = selectedDummies.some(s => s.meaning === cand.meaning);
-        if (!alreadyIn && cand.meaning !== current.meaning) {
-          selectedDummies.push(cand);
-        }
+    if (picked.length < 3) {
+      for (let cand of cands) {
+        if (picked.length >= 3) break;
+        if (!picked.includes(cand) && cand.meaning !== current.meaning) picked.push(cand);
       }
     }
-
-    return selectedDummies;
+    return picked;
   }
 
   function renderQuestion() {
@@ -839,22 +1199,18 @@
       finishSession();
       return;
     }
-
     sessionLocked = false;
     const current = sessionPool[sessionIndex];
 
-    document.getElementById("quiz-progress").textContent = 
+    document.getElementById("quiz-progress").textContent =
       `${String(sessionIndex + 1).padStart(2, '0')}/${String(sessionPool.length).padStart(2, '0')}`;
-    document.getElementById("quiz-progressbar").style.width = 
-      `${(sessionIndex / sessionPool.length) * 100}%`;
-
+    document.getElementById("quiz-progressbar").style.width = `${(sessionIndex / sessionPool.length) * 100}%`;
     document.getElementById("q-no").textContent = `#${String(current.no).padStart(4, '0')}`;
     document.getElementById("q-part").textContent = current.part;
     document.getElementById("q-word").textContent = current.word;
     document.getElementById("q-source").textContent = current.sourceType;
 
     const traps = pickTrapDummies(current);
-
     sessionChoices = [
       { text: current.meaning, isCorrect: true },
       { text: traps[0].meaning, isCorrect: false },
@@ -868,12 +1224,22 @@
       btn.querySelector(".choice-text").textContent = sessionChoices[i].text;
     }
 
-    const maskEl = document.getElementById("choices-mask");
-    maskEl.style.display = userPrefs.maskMode ? "flex" : "none";
+    document.getElementById("choices-mask").style.display = userPrefs.maskMode ? "flex" : "none";
+    if (userPrefs.autoAudio) speakWord(current.word, true);
+  }
 
-    if (userPrefs.autoAudio) {
-      speakWord(current.word, true);
+  function recordDailyLog(isCorrect) {
+    const now = new Date();
+    const key = getDateKey(now);
+    const hr = now.getHours();
+
+    if (!userStats.dailyLogs[key]) {
+      userStats.dailyLogs[key] = { solved: 0, correct: 0, seconds: 0 };
     }
+    userStats.dailyLogs[key].solved++;
+    if (isCorrect) userStats.dailyLogs[key].correct++;
+    userStats.hourlyLogs[hr] = (userStats.hourlyLogs[hr] || 0) + 1;
+    userStats.totalSolved++;
   }
 
   function submitAnswer(selectedIndex) {
@@ -888,45 +1254,28 @@
 
     if (isCorrect) {
       btn.classList.add("correct");
-
       if (dbItem.status === "new" || dbItem.status === "wrong") {
-        dbItem.status = "learning";
-        dbItem.stage = 0;
-        dbItem.nextReview = Date.now() + SRS_INTERVALS[0];
+        dbItem.status = "learning"; dbItem.stage = 0; dbItem.nextReview = Date.now() + SRS_INTERVALS[0];
       } else if (dbItem.status === "learning") {
         dbItem.stage++;
-        if (dbItem.stage >= SRS_INTERVALS.length) {
-          dbItem.status = "mastered";
-        } else {
-          dbItem.nextReview = Date.now() + SRS_INTERVALS[dbItem.stage];
-        }
+        if (dbItem.stage >= SRS_INTERVALS.length) dbItem.status = "mastered";
+        else dbItem.nextReview = Date.now() + SRS_INTERVALS[dbItem.stage];
       }
     } else {
       btn.classList.add("wrong");
       const correctIdx = sessionChoices.findIndex(c => c.isCorrect);
       document.getElementById(`c-${correctIdx}`).classList.add("correct");
-
-      dbItem.status = "wrong";
-      dbItem.stage = 0;
-      dbItem.nextReview = 0;
+      dbItem.status = "wrong"; dbItem.stage = 0; dbItem.nextReview = 0;
       dbItem.wrongCount = (dbItem.wrongCount || 0) + 1;
     }
 
-    sessionResults.push({
-      no: currentTarget.no,
-      word: currentTarget.word,
-      meaning: currentTarget.meaning,
-      isCorrect: isCorrect
-    });
-
-    userStats.totalSolved++;
+    sessionResults.push({ no: currentTarget.no, word: currentTarget.word, meaning: currentTarget.meaning, isCorrect });
+    recordDailyLog(isCorrect);
     saveDatabase();
+    saveStats();
     if (userPrefs.autoAudio) speakWord(currentTarget.word, true);
 
-    setTimeout(() => {
-      sessionIndex++;
-      renderQuestion();
-    }, isCorrect ? 700 : 1400);
+    setTimeout(() => { sessionIndex++; renderQuestion(); }, isCorrect ? 700 : 1400);
   }
 
   function markUnknown() {
@@ -939,37 +1288,31 @@
 
     const currentTarget = sessionPool[sessionIndex];
     const dbItem = db.find(w => w.no === currentTarget.no);
-    dbItem.status = "wrong";
-    dbItem.stage = 0;
-    dbItem.nextReview = 0;
+    dbItem.status = "wrong"; dbItem.stage = 0; dbItem.nextReview = 0;
     dbItem.wrongCount = (dbItem.wrongCount || 0) + 1;
 
-    sessionResults.push({
-      no: currentTarget.no,
-      word: currentTarget.word,
-      meaning: currentTarget.meaning,
-      isCorrect: false
-    });
-
-    userStats.totalSolved++;
+    sessionResults.push({ no: currentTarget.no, word: currentTarget.word, meaning: currentTarget.meaning, isCorrect: false });
+    recordDailyLog(false);
     saveDatabase();
+    saveStats();
     if (userPrefs.autoAudio) speakWord(currentTarget.word, true);
 
-    setTimeout(() => {
-      sessionIndex++;
-      renderQuestion();
-    }, 1300);
+    setTimeout(() => { sessionIndex++; renderQuestion(); }, 1300);
   }
 
-  // ===== セッション終了 & リザルト画面表示 =====
   function finishSession() {
     stopTimer();
-    const today = getTodayString();
-    if (userStats.lastDate !== today) {
+    const todayKey = getDateKey(new Date());
+    if (userStats.lastDate !== todayKey) {
       userStats.streak++;
-      userStats.lastDate = today;
+      userStats.lastDate = todayKey;
     }
+    if (!userStats.dailyLogs[todayKey]) userStats.dailyLogs[todayKey] = { solved: 0, correct: 0, seconds: 0 };
+    userStats.dailyLogs[todayKey].seconds += sessionSeconds;
     saveStats();
+
+    // バックグラウンドでクラウドへ自動保存
+    pushToSupabase(true);
 
     document.getElementById("screen-quiz").style.display = "none";
     renderResultScreen();
@@ -980,7 +1323,6 @@
     const total = sessionResults.length;
     const correct = sessionResults.filter(r => r.isCorrect).length;
     const acc = total > 0 ? ((correct / total) * 100).toFixed(0) : 0;
-
     const mins = String(Math.floor(sessionSeconds / 60)).padStart(2, '0');
     const secs = String(sessionSeconds % 60).padStart(2, '0');
 
@@ -990,21 +1332,16 @@
 
     const listEl = document.getElementById("res-list");
     listEl.innerHTML = "";
-
     sessionResults.forEach(item => {
       const div = document.createElement("div");
       div.className = "list-item";
       div.onclick = () => speakWord(item.word, false);
-
-      const badgeClass = item.isCorrect ? "badge-ok" : "badge-ng";
-      const badgeText = item.isCorrect ? "OK" : "MISS";
-
       div.innerHTML = `
         <div class="list-item-left">
           <div class="list-word">#${item.no} ${item.word}</div>
           <div class="list-meaning">${item.meaning}</div>
         </div>
-        <div class="list-badge ${badgeClass}">${badgeText}</div>
+        <div class="list-badge ${item.isCorrect ? "badge-ok" : "badge-ng"}">${item.isCorrect ? "OK" : "MISS"}</div>
       `;
       listEl.appendChild(div);
     });
@@ -1019,29 +1356,26 @@
   function abortSession() {
     if (confirm("ABORT THIS SESSION?")) {
       stopTimer();
+      const todayKey = getDateKey(new Date());
+      if (!userStats.dailyLogs[todayKey]) userStats.dailyLogs[todayKey] = { solved: 0, correct: 0, seconds: 0 };
+      userStats.dailyLogs[todayKey].seconds += sessionSeconds;
       saveStats();
       saveDatabase();
+      pushToSupabase(true);
       document.getElementById("screen-quiz").style.display = "none";
       document.getElementById("screen-home").style.display = "flex";
       updateDashboard();
     }
   }
 
-  // ===== 間違えた回数リスト画面 =====
+  // ===== MISTAKE LOG =====
   function openMistakeList() {
     document.getElementById("screen-home").style.display = "none";
     const listEl = document.getElementById("mistake-list");
     listEl.innerHTML = "";
 
-    // 間違えた回数があるものを抽出して多い順にソート
-    const mistakes = db
-      .filter(w => (w.wrongCount || 0) > 0)
-      .sort((a, b) => {
-        if ((b.wrongCount || 0) !== (a.wrongCount || 0)) {
-          return (b.wrongCount || 0) - (a.wrongCount || 0);
-        }
-        return a.no - b.no;
-      });
+    const mistakes = db.filter(w => (w.wrongCount || 0) > 0)
+      .sort((a, b) => (b.wrongCount || 0) !== (a.wrongCount || 0) ? (b.wrongCount || 0) - (a.wrongCount || 0) : a.no - b.no);
 
     if (mistakes.length === 0) {
       listEl.innerHTML = `<div class="empty-msg">NO MISTAKES RECORDED YET</div>`;
@@ -1050,7 +1384,6 @@
         const div = document.createElement("div");
         div.className = "list-item";
         div.onclick = () => speakWord(item.word, false);
-
         div.innerHTML = `
           <div class="list-item-left">
             <div class="list-word">#${item.no} ${item.word}</div>
@@ -1061,23 +1394,297 @@
         listEl.appendChild(div);
       });
     }
-
     document.getElementById("screen-mistakes").style.display = "flex";
   }
-
   function closeMistakeList() {
     document.getElementById("screen-mistakes").style.display = "none";
     document.getElementById("screen-home").style.display = "flex";
   }
 
-  // ===== 音声・タイマー・ユーティリティ =====
+  // ===== ANALYTICS (精密統計 & 偏差値・予測エンジン) =====
+  // 標準正規分布の累積分布関数 (上位％計算用)
+  function normalCDF(z) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(z));
+    const d = 0.3989423 * Math.exp(-z * z / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return z > 0 ? 1 - p : p;
+  }
+
+  function openAnalytics() {
+    document.getElementById("screen-home").style.display = "none";
+    document.getElementById("screen-analytics").style.display = "flex";
+    renderAnalytics();
+  }
+  function closeAnalytics() {
+    document.getElementById("screen-analytics").style.display = "none";
+    document.getElementById("screen-home").style.display = "flex";
+  }
+
+  function renderAnalytics() {
+    const today = new Date();
+    const todayKey = getDateKey(today);
+    const yestKey = getDateKey(new Date(today.getTime() - DAY_MS));
+
+    const logs = userStats.dailyLogs || {};
+    const todayCount = logs[todayKey]?.solved || 0;
+    const yestCount = logs[yestKey]?.solved || 0;
+
+    // 1. 過去の自分を母集団とした「努力偏差値」
+    const pastDays = Object.keys(logs).filter(k => k !== todayKey).map(k => logs[k].solved);
+    // まだ過去ログが少ない初期は、基準ベースラインを混ぜて極端な計算を防ぐ
+    const sampleData = pastDays.length >= 3 ? pastDays : [...pastDays, 15, 25, 30, 40];
+    const mean = sampleData.reduce((a, b) => a + b, 0) / sampleData.length;
+    const variance = sampleData.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / sampleData.length;
+    const stdDev = Math.max(Math.sqrt(variance), 5); // ゼロ除算防止
+
+    const zScore = (todayCount - mean) / stdDev;
+    const deviation = Math.min(99.9, Math.max(20.0, 50 + 10 * zScore));
+    const topPercent = Math.max(0.1, Math.min(99.9, (1 - normalCDF(zScore)) * 100));
+
+    document.getElementById("ana-deviation").textContent = deviation.toFixed(1);
+    document.getElementById("ana-percentile").textContent = `TOP ${topPercent.toFixed(1)}%`;
+    document.getElementById("ana-dev-desc").textContent =
+      `PAST AVG: ${mean.toFixed(1)} W/DAY (SAMPLES: ${pastDays.length} DAYS)`;
+
+    // 2. 英検準1級 戦闘力＆予想スコア（出る順加重評価）
+    let weightedScore = 0, maxWeight = 0;
+    let cNew = 0, cWrong = 0, s0 = 0, s1 = 0, s2 = 0, s3 = 0, cMast = 0;
+
+    db.forEach(w => {
+      const weight = w.no <= 1000 ? 3.0 : (w.no <= 2200 ? 2.0 : 1.0);
+      maxWeight += weight;
+
+      if (w.status === "mastered") { weightedScore += weight * 1.0; cMast++; }
+      else if (w.status === "learning") {
+        const factor = 0.4 + (w.stage * 0.15);
+        weightedScore += weight * factor;
+        if (w.stage === 0) s0++;
+        else if (w.stage === 1) s1++;
+        else if (w.stage === 2) s2++;
+        else s3++;
+      }
+      else if (w.status === "wrong") { weightedScore += weight * 0.1; cWrong++; }
+      else cNew++;
+    });
+
+    const masteryRatio = maxWeight > 0 ? weightedScore / maxWeight : 0;
+    // 大問1 (25問) 予想スコア: 基礎4択ランダム期待値(6.25問) + 実力上乗せ
+    const estScore = Math.min(25, 6.25 + (18.75 * Math.pow(masteryRatio, 0.75)));
+    const estAcc = (estScore / 25) * 100;
+    // 合格基準目安 18問前後 (72%) からのシグモイド確率
+    const passProb = (1 / (1 + Math.exp(-(estScore - 17.5) * 0.7))) * 100;
+
+    let tier = "UNRANKED";
+    if (masteryRatio >= 0.85) tier = "TIER: GRANDMASTER";
+    else if (masteryRatio >= 0.65) tier = "TIER: MASTER";
+    else if (masteryRatio >= 0.45) tier = "TIER: PLATINUM";
+    else if (masteryRatio >= 0.25) tier = "TIER: GOLD";
+    else if (masteryRatio >= 0.10) tier = "TIER: SILVER";
+    else if (userStats.totalSolved > 0) tier = "TIER: BRONZE";
+
+    document.getElementById("ana-tier").textContent = tier;
+    document.getElementById("ana-pred-score").textContent = `${estScore.toFixed(1)} / 25`;
+    document.getElementById("ana-pred-acc").textContent = `EST. ACC: ${estAcc.toFixed(0)}%`;
+    document.getElementById("ana-pass-prob").textContent = `${passProb.toFixed(1)}%`;
+
+    // 7日間ペース & ETA予測
+    let last7Sum = 0, last7New = 0;
+    for (let i = 0; i < 7; i++) {
+      const k = getDateKey(new Date(today.getTime() - i * DAY_MS));
+      last7Sum += (logs[k]?.solved || 0);
+    }
+    const avgPace = last7Sum / 7;
+    const remainingWords = cNew + cWrong;
+    const etaDays = avgPace > 0 ? Math.ceil((cNew + cWrong + s0 + s1 + s2 + s3) / Math.max(avgPace * 0.35, 1)) : "--";
+    document.getElementById("ana-pace").textContent = `PACE: ${avgPace.toFixed(1)} W/DAY`;
+    document.getElementById("ana-eta").textContent = `GOAL ETA: ${etaDays} DAYS`;
+
+    // 3. 昨日・先週比較
+    document.getElementById("ana-today-w").textContent = `${todayCount} W`;
+    const diffYest = todayCount - yestCount;
+    const vsYestEl = document.getElementById("ana-vs-yesterday");
+    vsYestEl.textContent = `${diffYest >= 0 ? "+" : ""}${diffYest} vs YESTERDAY`;
+    vsYestEl.className = "stat-sub " + (diffYest >= 0 ? "up" : "down");
+
+    let prev7Sum = 0;
+    for (let i = 7; i < 14; i++) {
+      const k = getDateKey(new Date(today.getTime() - i * DAY_MS));
+      prev7Sum += (logs[k]?.solved || 0);
+    }
+    document.getElementById("ana-week-w").textContent = `${last7Sum} W`;
+    const vsWeekEl = document.getElementById("ana-vs-lastweek");
+    const weekRate = prev7Sum > 0 ? (((last7Sum - prev7Sum) / prev7Sum) * 100).toFixed(1) : (last7Sum > 0 ? "+100" : "0.0");
+    vsWeekEl.textContent = `${Number(weekRate) >= 0 ? "+" : ""}${weekRate}% vs LAST WEEK`;
+    vsWeekEl.className = "stat-sub " + (Number(weekRate) >= 0 ? "up" : "down");
+
+    // 4. 90日ヒートマップ
+    const heatEl = document.getElementById("ana-heatmap");
+    heatEl.innerHTML = "";
+    let activeDaysCount = 0;
+    for (let i = 89; i >= 0; i--) {
+      const k = getDateKey(new Date(today.getTime() - i * DAY_MS));
+      const cnt = logs[k]?.solved || 0;
+      if (cnt > 0) activeDaysCount++;
+      const cell = document.createElement("div");
+      cell.className = "heat-cell";
+      if (cnt >= (userPrefs.dailyGoal || 50)) cell.classList.add("heat-3");
+      else if (cnt >= 15) cell.classList.add("heat-2");
+      else if (cnt > 0) cell.classList.add("heat-1");
+      cell.title = `${k}: ${cnt} words`;
+      heatEl.appendChild(cell);
+    }
+    document.getElementById("ana-active-days").textContent = `ACTIVE: ${activeDaysCount} DAYS`;
+
+    // 5. 14日間バーチャート
+    const goal = userPrefs.dailyGoal || 50;
+    document.getElementById("ana-target-lbl").textContent = `GOAL: ${goal}/D`;
+    const barEl = document.getElementById("ana-barchart");
+    barEl.innerHTML = "";
+
+    const vals14 = [];
+    for (let i = 13; i >= 0; i--) {
+      const k = getDateKey(new Date(today.getTime() - i * DAY_MS));
+      vals14.push({ key: k, solved: logs[k]?.solved || 0, correct: logs[k]?.correct || 0 });
+    }
+    const maxBar = Math.max(goal * 1.2, ...vals14.map(v => v.solved), 10);
+
+    // 目標ライン
+    const line = document.createElement("div");
+    line.className = "target-line";
+    line.style.bottom = `${(goal / maxBar) * 100}%`;
+    barEl.appendChild(line);
+
+    vals14.forEach((v, idx) => {
+      const col = document.createElement("div");
+      col.className = "bar-col";
+      const fill = document.createElement("div");
+      fill.className = "bar-fill";
+      if (idx === 13) fill.classList.add("today");
+      else if (v.solved >= goal) fill.classList.add("hit");
+      fill.style.height = `${(v.solved / maxBar) * 100}%`;
+      fill.title = `${v.key}: ${v.solved}問`;
+      col.appendChild(fill);
+      barEl.appendChild(col);
+    });
+
+    // 6. 14日間 正答率折れ線グラフ (SVG)
+    const svg = document.getElementById("ana-linechart");
+    svg.innerHTML = "";
+    let points = [];
+    let accSum = 0, accDays = 0;
+    vals14.forEach((v, idx) => {
+      const x = (idx / 13) * 280 + 10;
+      const acc = v.solved > 0 ? (v.correct / v.solved) * 100 : null;
+      if (acc !== null) {
+        accSum += acc; accDays++;
+        const y = 70 - (acc / 100) * 60;
+        points.push(`${x},${y}`);
+      }
+    });
+    document.getElementById("ana-avg-acc").textContent = `AVG: ${accDays > 0 ? (accSum / accDays).toFixed(0) : 0}%`;
+    if (points.length >= 2) {
+      svg.innerHTML = `<polyline fill="none" stroke="#ffffff" stroke-width="2" points="${points.join(" ")}" />` +
+        points.map(p => { const [px, py] = p.split(","); return `<rect x="${px-2}" y="${py-2}" width="4" height="4" fill="#22c55e" />`; }).join("");
+    } else {
+      svg.innerHTML = `<text x="150" y="45" fill="#737373" font-size="10" font-family="monospace" text-anchor="middle">NEED 2+ ACTIVE DAYS FOR TREND</text>`;
+    }
+
+    // 7. 24時間集中タイムライン
+    const hrEl = document.getElementById("ana-hourly");
+    hrEl.innerHTML = "";
+    const maxHr = Math.max(...userStats.hourlyLogs, 1);
+    let peakH = 0, peakVal = -1;
+    userStats.hourlyLogs.forEach((val, h) => {
+      if (val > peakVal) { peakVal = val; peakH = h; }
+      const b = document.createElement("div");
+      b.className = "hour-bar" + (val > 0 ? " active" : "");
+      b.style.height = `${Math.max(4, (val / maxHr) * 100)}%`;
+      b.title = `${h}:00 (${val}問)`;
+      hrEl.appendChild(b);
+    });
+    document.getElementById("ana-peak-hour").textContent = `PEAK: ${String(peakH).padStart(2,'0')}:00`;
+
+    // 8. 忘却曲線ピラミッド
+    const funnelEl = document.getElementById("ana-funnel");
+    const totalW = Math.max(db.length, 1);
+    const stages = [
+      { lbl: "MASTERED", val: cMast, col: "var(--correct)" },
+      { lbl: "14D WAIT", val: s3, col: "#86efac" },
+      { lbl: "7D WAIT", val: s2, col: "#fde047" },
+      { lbl: "3D WAIT", val: s1, col: "#facc15" },
+      { lbl: "1D WAIT", val: s0, col: "#fb923c" },
+      { lbl: "WRONG", val: cWrong, col: "var(--wrong)" },
+      { lbl: "NEW", val: cNew, col: "#404040" }
+    ];
+    funnelEl.innerHTML = stages.map(s => `
+      <div class="funnel-row">
+        <span class="funnel-label">${s.lbl}</span>
+        <div class="funnel-track"><div class="funnel-bar" style="width:${(s.val/totalW)*100}%; background:${s.col};"></div></div>
+        <span class="funnel-val">${s.val}</span>
+      </div>
+    `).join("");
+  }
+
+  // ===== CONFIG & BACKUP =====
+  function openConfig() {
+    document.getElementById("screen-home").style.display = "none";
+    document.getElementById("cfg-sync-id").value = userPrefs.syncId || "";
+    document.getElementById("cfg-exam-date").value = userPrefs.examDate || "";
+    document.getElementById("cfg-daily-goal").value = userPrefs.dailyGoal || 50;
+    document.getElementById("screen-config").style.display = "flex";
+  }
+  function closeConfig() {
+    document.getElementById("screen-config").style.display = "none";
+    document.getElementById("screen-home").style.display = "flex";
+    updateDashboard();
+  }
+  function saveGoals() {
+    userPrefs.syncId = document.getElementById("cfg-sync-id").value.trim() || "default_eiken_user";
+    userPrefs.examDate = document.getElementById("cfg-exam-date").value;
+    userPrefs.dailyGoal = Math.max(1, parseInt(document.getElementById("cfg-daily-goal").value, 10) || 50);
+    savePreferences();
+    pushToSupabase(true);
+    alert("設定を保存しました！");
+    closeConfig();
+  }
+  async function manualPush() {
+    userPrefs.syncId = document.getElementById("cfg-sync-id").value.trim() || "default_eiken_user";
+    savePreferences();
+    await pushToSupabase(false);
+  }
+  async function manualPull() {
+    userPrefs.syncId = document.getElementById("cfg-sync-id").value.trim() || "default_eiken_user";
+    savePreferences();
+    const data = await pullFromSupabase(false);
+    if (data) {
+      applySyncPayload(data);
+      alert("クラウドからデータを復元しました！");
+      closeConfig();
+    } else {
+      alert("この合言葉（SYNC ID）のデータはまだクラウドにありません。");
+    }
+  }
+  function exportBackupText() {
+    document.getElementById("cfg-backup-box").value = JSON.stringify(buildSyncPayload().data);
+  }
+  function importBackupText() {
+    try {
+      const data = JSON.parse(document.getElementById("cfg-backup-box").value);
+      applySyncPayload(data);
+      alert("バックアップから復元しました！");
+      closeConfig();
+    } catch (e) {
+      alert("不正なバックアップテキストです。");
+    }
+  }
+
+  // ===== UTILS =====
   function speakWord(wordText, animateCard) {
     if (!wordText) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(wordText);
     utter.lang = 'en-US';
     utter.rate = 0.95;
-
     if (animateCard) {
       const card = document.getElementById("main-card");
       utter.onstart = () => card.classList.add("speaking");
@@ -1085,18 +1692,12 @@
     }
     window.speechSynthesis.speak(utter);
   }
-
   function startTimer() {
-    timerInterval = setInterval(() => {
-      userStats.totalSeconds++;
-      sessionSeconds++;
-    }, 1000);
+    timerInterval = setInterval(() => { userStats.totalSeconds++; sessionSeconds++; }, 1000);
   }
   function stopTimer() { clearInterval(timerInterval); }
-
-  function getTodayString() {
-    const d = new Date();
-    return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  function getDateKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
   function getDayDiff(d1Str, d2Str) {
     const d1 = new Date(d1Str.replace(/\./g, '-'));
