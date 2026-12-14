@@ -84,6 +84,7 @@
     .btn-mini.syncing { color: var(--review); border-color: #713f12; }
     .btn-mini.error { color: var(--wrong); border-color: #7f1d1d; }
 
+    /* 達成度・ノルマゲージ */
     .progress-section {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -345,9 +346,7 @@
     textarea { width: 100%; height: 90px; background: #000; border: 1px solid var(--border); color: var(--text); font-family: monospace; font-size: 10px; padding: 8px; outline: none; }
   </style>
 
-  <!-- Supabase公式SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- 3400語データ -->
   <script src="./words.js"></script>
 </head>
 <body>
@@ -367,9 +366,10 @@
     <div class="quota-text">TODAY: <b id="disp-today-count">0</b> / <span id="disp-quota">50</span> WORDS</div>
   </div>
 
+  <!-- 【更新】忘却曲線ステージ連動 達成度ゲージ -->
   <div class="progress-section">
     <div class="progress-labels">
-      <span class="progress-title">3400 MASTER PROGRESS</span>
+      <span class="progress-title">RETENTION SCORE (STAGE WEIGHTED)</span>
       <span class="progress-percent" id="disp-percent">0.0%</span>
     </div>
     <div class="gauge-track">
@@ -378,7 +378,7 @@
       <div class="gauge-segment-wrong" id="bar-wrong"></div>
     </div>
     <div class="progress-detail">
-      <span>TOUCHED: <b id="disp-completed-count" style="color:var(--text)">0</b> / <span id="disp-total-count">0</span></span>
+      <span>TOUCHED: <b id="disp-completed-count" style="color:var(--text)">0</b> / <span id="disp-total-count">0</span> (<span id="disp-touched-rate">0.0%</span>)</span>
       <span id="disp-status-ratio">M:0 L:0 W:0</span>
     </div>
   </div>
@@ -662,6 +662,10 @@
   const DAY_MS = 24 * 60 * 60 * 1000;
   const SRS_INTERVALS = [1 * DAY_MS, 3 * DAY_MS, 7 * DAY_MS, 14 * DAY_MS];
 
+  // パターンA：忘却曲線ステージ連動ウェイト
+  // Stage 0: 50% (初クリア) / Stage 1: 62% (1日後) / Stage 2: 75% (3日後) / Stage 3: 88% (7日後) / Stage 4: 100% (定着)
+  const STAGE_WEIGHTS = [0.50, 0.62, 0.75, 0.88];
+
   let db = [];
   let userStats = {
     streak: 0,
@@ -748,7 +752,7 @@
   }
   function saveStats() { localStorage.setItem("v_system_stats_final", JSON.stringify(userStats)); }
 
-  // ===== クラウド同期エンジン (Supabase公式SDK) =====
+  // ===== クラウド同期エンジン =====
   function setSyncIndicator(state, text) {
     const btn = document.getElementById("btn-sync-status");
     btn.className = "btn-mini " + state;
@@ -869,7 +873,7 @@
     await pushToSupabase(false);
   }
 
-  // ===== DASHBOARD =====
+  // ===== 【更新】DASHBOARD（パターンA計算エンジン） =====
   function updateDashboard() {
     document.getElementById("disp-streak").textContent = `${userStats.streak} D`;
     document.getElementById("disp-time").textContent = `${Math.floor(userStats.totalSeconds / 60)} M`;
@@ -895,16 +899,31 @@
 
     const now = Date.now();
     let cWrong = 0, cDue = 0, cLearning = 0, cMastered = 0, cNew = 0, cMistakeWords = 0;
+    let progressScore = 0;
+    let touchedWordsCount = 0;
 
     db.forEach(item => {
       if ((item.wrongCount || 0) > 0) cMistakeWords++;
-      if (item.status === "wrong") cWrong++;
-      else if (item.status === "learning") {
+
+      if (item.status === "mastered") {
+        cMastered++;
+        touchedWordsCount++;
+        progressScore += 1.0; // 定着済みは100% (1.0)
+      } else if (item.status === "learning") {
+        touchedWordsCount++;
+        // ステージ連動加重（復習を重ねるごとに評価アップ）
+        const stg = Math.min(item.stage || 0, STAGE_WEIGHTS.length - 1);
+        progressScore += STAGE_WEIGHTS[stg];
+
         if (item.nextReview <= now) cDue++;
         else cLearning++;
+      } else if (item.status === "wrong") {
+        cWrong++;
+        touchedWordsCount++;
+        progressScore += 0.15; // 触れた努力として少し加算
+      } else {
+        cNew++;
       }
-      else if (item.status === "mastered") cMastered++;
-      else if (item.status === "new") cNew++;
     });
 
     document.getElementById("count-wrong").textContent = cWrong;
@@ -914,11 +933,14 @@
     document.getElementById("count-new").textContent = cNew;
     document.getElementById("mistake-total-count").textContent = cMistakeWords;
 
-    const progressScore = cMastered + ((cLearning + cDue) * 0.5);
+    // 定着スコア％（ステージ連動）
     const percent = ((progressScore / totalWords) * 100).toFixed(1);
+    // 全体着手率（触れた率）
+    const touchedRate = ((touchedWordsCount / totalWords) * 100).toFixed(1);
 
     document.getElementById("disp-percent").textContent = `${percent}%`;
-    document.getElementById("disp-completed-count").textContent = cMastered + cLearning + cDue;
+    document.getElementById("disp-completed-count").textContent = touchedWordsCount;
+    document.getElementById("disp-touched-rate").textContent = `${touchedRate}%`;
 
     document.getElementById("bar-mastered").style.width = `${(cMastered / totalWords) * 100}%`;
     document.getElementById("bar-learning").style.width = `${((cLearning + cDue) / totalWords) * 100}%`;
@@ -1260,7 +1282,8 @@
 
     document.getElementById("ana-deviation").textContent = deviation.toFixed(1);
     document.getElementById("ana-percentile").textContent = `TOP ${topPercent.toFixed(1)}%`;
-    document.getElementById("ana-dev-desc").textContent = `PAST AVG: ${mean.toFixed(1)} W/DAY (SAMPLES: ${pastDays.length} DAYS)`;
+    document.getElementById("ana-dev-desc").textContent =
+      `PAST AVG: ${mean.toFixed(1)} W/DAY (SAMPLES: ${pastDays.length} DAYS)`;
 
     let weightedScore = 0, maxWeight = 0;
     let cNew = 0, cWrong = 0, s0 = 0, s1 = 0, s2 = 0, s3 = 0, cMast = 0;
@@ -1329,6 +1352,7 @@
       if (cnt >= (userPrefs.dailyGoal || 50)) cell.classList.add("heat-3");
       else if (cnt >= 15) cell.classList.add("heat-2");
       else if (cnt > 0) cell.classList.add("heat-1");
+      cell.title = `${k}: ${cnt} words`;
       heatEl.appendChild(cell);
     }
     document.getElementById("ana-active-days").textContent = `ACTIVE: ${activeDaysCount} DAYS`;
