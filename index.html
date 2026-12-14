@@ -199,8 +199,8 @@
       flex: 1; background: transparent; border: 1px solid var(--border); color: var(--text-muted);
       font-family: monospace; font-size: 11px; padding: 12px; cursor: pointer; text-transform: uppercase; text-align: center;
     }
+    .btn-action.danger { border-color: #7f1d1d; color: #fca5a5; }
 
-    /* リスト & 履歴 */
     .list-scroll { max-height: 55vh; overflow-y: auto; border: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; }
     .list-item { padding: 12px 14px; border-bottom: 1px solid #1a1a1a; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
     .list-item:last-child { border-bottom: none; }
@@ -342,6 +342,9 @@
       <option value="20">SESSION: 20 WORDS</option>
       <option value="30">SESSION: 30 WORDS</option>
       <option value="50">SESSION: 50 WORDS</option>
+      <option value="100">SESSION: 100 WORDS</option>
+      <option value="200">SESSION: 200 WORDS</option>
+      <option value="endless">MODE: ENDLESS (10問連続ループ)</option>
     </select>
   </div>
 
@@ -356,7 +359,7 @@
 <!-- ==================== 2. QUIZ SCREEN ==================== -->
 <div class="container" id="screen-quiz" style="display: none;">
   <div class="header">
-    <div class="header-title">QUIZ (REALTIME SAVE)</div>
+    <div class="header-title" id="quiz-header-title">QUIZ SESSION</div>
     <div class="header-actions">
       <span id="quiz-sync-badge" class="btn-mini" style="border:none;">--</span>
       <span class="header-title" id="quiz-progress">01/10</span>
@@ -394,7 +397,7 @@
 
   <div class="footer-actions">
     <button class="btn-action" onclick="markUnknown()">PASS (WRONG)</button>
-    <button class="btn-action" onclick="abortSession()">ABORT</button>
+    <button class="btn-action" id="btn-quiz-exit" onclick="handleExitQuiz()">ABORT</button>
   </div>
 </div>
 
@@ -558,7 +561,6 @@
     <button class="btn-mini" onclick="closeConfig()">BACK</button>
   </div>
 
-  <!-- 1. 絶対減らない合体同期 -->
   <div class="panel">
     <div class="panel-title"><span>SAFE MERGE SYNC (合体同期)</span></div>
     <div class="form-group">
@@ -570,12 +572,8 @@
       <input type="text" class="text-input" id="cfg-api-key" placeholder="デフォルト値を使用中">
     </div>
     <button class="btn-main" onclick="manualSafeSync()">SAFE MERGE SYNC (合体＋履歴保存)</button>
-    <p style="font-family:monospace; font-size:9px; color:var(--text-muted);">
-      ※クラウドと端末のデータを比較し、必ず「進んでいる方・間違えた回数が多い方」を合体して保存します。上書き消滅は絶対に起きません。
-    </p>
   </div>
 
-  <!-- 2. タイムマシン（過去履歴復元） -->
   <div class="panel">
     <div class="panel-title"><span>TIME MACHINE (自動スナップショット履歴)</span></div>
     <button class="btn-outline" onclick="loadHistorySnapshots()">LOAD CLOUD HISTORY (履歴一覧を取得)</button>
@@ -584,7 +582,6 @@
     </div>
   </div>
 
-  <!-- 3. 進捗リカバリーパネル -->
   <div class="panel">
     <div class="panel-title"><span>PROGRESS RECOVERY TOOL (緊急進捗復元)</span></div>
     <div class="grid-2">
@@ -605,7 +602,6 @@
     <button class="btn-outline" onclick="recoverWrongWords()">「復習優先(WRONG)」に登録</button>
   </div>
 
-  <!-- 4. 目標設定 -->
   <div class="panel">
     <div class="panel-title"><span>GOALS & D-DAY</span></div>
     <div class="grid-2">
@@ -621,7 +617,6 @@
     <button class="btn-outline" onclick="saveGoals()">SAVE SETTINGS</button>
   </div>
 
-  <!-- 5. 手動テキストバックアップ -->
   <div class="panel">
     <div class="panel-title"><span>JSON BACKUP</span></div>
     <button class="btn-outline" onclick="exportBackupText()">EXPORT JSON TO BOX</button>
@@ -660,6 +655,10 @@
   let timerInterval = null;
   let isSyncingNow = false;
 
+  // 無限モード用変数
+  let isEndlessMode = false;
+  let endlessBlockCount = 1;
+
   window.onload = async function() {
     loadPreferences();
     loadDatabase();
@@ -674,9 +673,7 @@
 
   function initSupabase() {
     const activeKey = (userPrefs.customSbKey && userPrefs.customSbKey.trim()) ? userPrefs.customSbKey.trim() : DEFAULT_SB_KEY;
-    if (window.supabase) {
-      sbClient = window.supabase.createClient(SUPABASE_URL, activeKey);
-    }
+    if (window.supabase) sbClient = window.supabase.createClient(SUPABASE_URL, activeKey);
   }
 
   function loadPreferences() {
@@ -714,9 +711,7 @@
   }
   function saveStats() { localStorage.setItem("v_system_stats_final", JSON.stringify(userStats)); }
 
-  // =========================================================================
-  // 【核心】絶対にデータが減らない「単語単位マージ＆リアルタイム保存＆履歴追記」エンジン
-  // =========================================================================
+  // ===== SAFE MERGE SYNC =====
   function setSyncIndicator(state, text) {
     const btn = document.getElementById("btn-sync-status");
     if (btn) { btn.className = "btn-mini " + state; btn.textContent = text; }
@@ -731,14 +726,12 @@
     if (st === "mastered") return 100;
     if (st === "learning") return 20 + (stg || 0);
     if (st === "wrong") return 10;
-    return 0; // new
+    return 0;
   }
 
-  // ローカルデータとクラウドデータを「良いとこ取り」で合体する（絶対に退行しない）
   function mergeCloudIntoLocal(cloudData) {
     if (!cloudData) return;
 
-    // 1. 単語進捗のマージ (単語1つ1つをタイムスタンプとランクで比較)
     if (cloudData.progressMap) {
       const map = cloudData.progressMap;
       db.forEach(w => {
@@ -747,36 +740,27 @@
         const [cSt, cStg, cNr, cWc, cUpd = 0] = cEntry;
         const lUpd = w.updatedAt || 0;
 
-        // 間違えた回数は常に多い方を採用（絶対に減らない）
         w.wrongCount = Math.max(w.wrongCount || 0, cWc || 0);
 
         let takeCloud = false;
         if (cUpd > 0 && lUpd > 0) {
-          // タイムスタンプが両方にあれば最新を採用
           takeCloud = cUpd > lUpd;
         } else {
-          // 片方にタイムスタンプが無い旧データの場合は、進捗ランクが上の方を優先
           takeCloud = getStatusRank(cSt, cStg) > getStatusRank(w.status, w.stage);
         }
 
         if (takeCloud) {
-          w.status = cSt;
-          w.stage = cStg;
-          w.nextReview = cNr;
-          w.updatedAt = cUpd || Date.now();
+          w.status = cSt; w.stage = cStg; w.nextReview = cNr; w.updatedAt = cUpd || Date.now();
         }
       });
     }
 
-    // 2. 日別ログと統計のマージ（各日ごとに多い方を採用）
     if (cloudData.userStats) {
       const cs = cloudData.userStats;
       userStats.totalSolved = Math.max(userStats.totalSolved || 0, cs.totalSolved || 0);
       userStats.totalSeconds = Math.max(userStats.totalSeconds || 0, cs.totalSeconds || 0);
       userStats.streak = Math.max(userStats.streak || 0, cs.streak || 0);
-      if (cs.lastDate && (!userStats.lastDate || cs.lastDate > userStats.lastDate)) {
-        userStats.lastDate = cs.lastDate;
-      }
+      if (cs.lastDate && (!userStats.lastDate || cs.lastDate > userStats.lastDate)) userStats.lastDate = cs.lastDate;
       if (cs.dailyLogs) {
         Object.keys(cs.dailyLogs).forEach(dk => {
           const cDay = cs.dailyLogs[dk];
@@ -790,21 +774,16 @@
         });
       }
       if (cs.hourlyLogs && cs.hourlyLogs.length === 24) {
-        for (let i = 0; i < 24; i++) {
-          userStats.hourlyLogs[i] = Math.max(userStats.hourlyLogs[i] || 0, cs.hourlyLogs[i] || 0);
-        }
+        for (let i = 0; i < 24; i++) userStats.hourlyLogs[i] = Math.max(userStats.hourlyLogs[i] || 0, cs.hourlyLogs[i] || 0);
       }
     }
 
-    // 3. 設定のマージ
     if (cloudData.userPrefs) {
       if (!userPrefs.examDate && cloudData.userPrefs.examDate) userPrefs.examDate = cloudData.userPrefs.examDate;
       if (cloudData.userPrefs.dailyGoal) userPrefs.dailyGoal = cloudData.userPrefs.dailyGoal;
     }
 
-    saveDatabase();
-    saveStats();
-    savePreferences();
+    saveDatabase(); saveStats(); savePreferences();
   }
 
   function buildSyncPayload() {
@@ -832,7 +811,6 @@
     };
   }
 
-  // 安全な合体同期 (PULL ➔ MERGE ➔ PUSH ➔ 必要ならHISTORY保存)
   async function safeMergeSync(silent = true, forceSnapshot = false) {
     if (!userPrefs.syncId || isSyncingNow) return;
     initSupabase();
@@ -842,50 +820,31 @@
     setSyncIndicator("syncing", "SYNCING");
 
     try {
-      // 1. まずクラウドから最新を取得 (PULL)
       const { data: row, error: pullErr } = await sbClient
-        .from(TABLE_SYNC)
-        .select("*")
-        .eq("sync_id", userPrefs.syncId)
-        .maybeSingle();
-
+        .from(TABLE_SYNC).select("*").eq("sync_id", userPrefs.syncId).maybeSingle();
       if (pullErr) throw pullErr;
 
-      // 2. クラウドにデータがあれば安全に合体 (MERGE)
       if (row && row.data) {
         mergeCloudIntoLocal(row.data);
         updateDashboard();
       }
 
-      // 3. 合体後の最強データをクラウドへ保存 (PUSH)
       const payload = buildSyncPayload();
       const { error: pushErr } = await sbClient
-        .from(TABLE_SYNC)
-        .upsert({
-          sync_id: payload.sync_id,
-          updated_at: payload.updated_at,
-          data: payload.data
-        }, { onConflict: "sync_id" });
-
+        .from(TABLE_SYNC).upsert({ sync_id: payload.sync_id, updated_at: payload.updated_at, data: payload.data }, { onConflict: "sync_id" });
       if (pushErr) throw pushErr;
 
-      // 4. 5分以上経過、またはセッション完了時は「追記専用タイムマシン」にもスナップショット保存
       const now = Date.now();
       if (forceSnapshot || (now - (userPrefs.lastSnapshotAt || 0) > 5 * 60 * 1000 && payload.touchedCount > 0)) {
         try {
           const ua = navigator.userAgent.includes("Windows") ? "PC" : (navigator.userAgent.includes("Android") ? "Android" : "iOS/Other");
           await sbClient.from(TABLE_HISTORY).insert({
-            sync_id: payload.sync_id,
-            total_solved: userStats.totalSolved || 0,
-            touched_count: payload.touchedCount,
-            device: ua,
-            data: payload.data
+            sync_id: payload.sync_id, total_solved: userStats.totalSolved || 0,
+            touched_count: payload.touchedCount, device: ua, data: payload.data
           });
           userPrefs.lastSnapshotAt = now;
           savePreferences();
-        } catch (histErr) {
-          // 履歴テーブル未作成でもメイン同期は止めない
-        }
+        } catch (histErr) {}
       }
 
       setSyncIndicator("synced", "SYNCED");
@@ -898,7 +857,6 @@
     }
   }
 
-  // ===== タイムマシン（過去スナップショットの読み込み・完全復元） =====
   async function loadHistorySnapshots() {
     initSupabase();
     if (!sbClient) return;
@@ -909,15 +867,12 @@
         .from(TABLE_HISTORY)
         .select("id, created_at, total_solved, touched_count, device, data")
         .eq("sync_id", userPrefs.syncId)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
+        .order("created_at", { ascending: false }).limit(20);
       if (error) throw error;
       if (!data || data.length === 0) {
-        listEl.innerHTML = `<div class="empty-msg">NO SNAPSHOTS YET (履歴テーブル未作成または履歴なし)</div>`;
+        listEl.innerHTML = `<div class="empty-msg">NO SNAPSHOTS YET</div>`;
         return;
       }
-
       listEl.innerHTML = "";
       data.forEach(item => {
         const dt = new Date(item.created_at);
@@ -934,13 +889,11 @@
         `;
         listEl.appendChild(div);
       });
-    } catch (e) {
-      listEl.innerHTML = `<div class="empty-msg">履歴取得エラー: ${e.message}</div>`;
-    }
+    } catch (e) { listEl.innerHTML = `<div class="empty-msg">履歴取得エラー: ${e.message}</div>`; }
   }
 
   async function restoreFromSnapshot(snapshot) {
-    if (!confirm(`「${snapshot.touched_count}語 / ${snapshot.total_solved}問」の時点へ復元しますか？（現在の状態より多いデータは維持したい場合は「いいえ」、完全に巻き戻す場合は「はい」）`)) return;
+    if (!confirm(`「${snapshot.touched_count}語 / ${snapshot.total_solved}問」の時点へ復元しますか？`)) return;
     const map = snapshot.data.progressMap || {};
     db.forEach(w => {
       if (map[w.no]) {
@@ -951,14 +904,11 @@
       }
     });
     if (snapshot.data.userStats) userStats = snapshot.data.userStats;
-    saveDatabase();
-    saveStats();
-    updateDashboard();
+    saveDatabase(); saveStats(); updateDashboard();
     alert("スナップショットから復元しました！");
     closeConfig();
   }
 
-  // ===== 進捗リカバリーツール =====
   async function recoverRangeToLearning() {
     const fromNo = parseInt(document.getElementById("rec-from").value, 10);
     const toNo = parseInt(document.getElementById("rec-to").value, 10);
@@ -968,19 +918,13 @@
     const now = Date.now();
     const next1d = now + SRS_INTERVALS[0];
     let count = 0;
-
     db.forEach(w => {
       if (w.no >= fromNo && w.no <= toNo && w.status === "new") {
-        w.status = "learning";
-        w.stage = 0;
-        w.nextReview = next1d;
-        w.updatedAt = now;
+        w.status = "learning"; w.stage = 0; w.nextReview = next1d; w.updatedAt = now;
         count++;
       }
     });
-
-    saveDatabase();
-    updateDashboard();
+    saveDatabase(); updateDashboard();
     await safeMergeSync(true, true);
     alert(`${count} 語を「借り覚え」状態に復旧し、クラウドに保存しました！`);
   }
@@ -991,24 +935,16 @@
     const tokens = raw.split(/[,，、\s]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
     const now = Date.now();
     let count = 0;
-
     tokens.forEach(tk => {
-      const target = /^\d+$/.test(tk)
-        ? db.find(w => w.no === parseInt(tk, 10))
-        : db.find(w => w.word.toLowerCase() === tk);
+      const target = /^\d+$/.test(tk) ? db.find(w => w.no === parseInt(tk, 10)) : db.find(w => w.word.toLowerCase() === tk);
       if (target) {
-        target.status = "wrong";
-        target.stage = 0;
-        target.nextReview = 0;
-        target.wrongCount = (target.wrongCount || 0) + 1;
-        target.updatedAt = now;
+        target.status = "wrong"; target.stage = 0; target.nextReview = 0;
+        target.wrongCount = (target.wrongCount || 0) + 1; target.updatedAt = now;
         count++;
       }
     });
-
     if (count === 0) return alert("該当する単語が見つかりませんでした。");
-    saveDatabase();
-    updateDashboard();
+    saveDatabase(); updateDashboard();
     document.getElementById("rec-wrong-input").value = "";
     await safeMergeSync(true, true);
     alert(`${count} 語を「復習優先 (WRONG)」に登録しました！`);
@@ -1095,7 +1031,7 @@
     document.getElementById("disp-status-ratio").textContent = `M:${cMastered} L:${cLearning + cDue} W:${cWrong}`;
   }
 
-  // ===== QUIZ =====
+  // ===== QUIZ & 無限モード (10問連続ループ) =====
   function updateControlButtons() {
     const maskBtn = document.getElementById("btn-mask-toggle");
     maskBtn.textContent = `MASK: ${userPrefs.maskMode ? "ON" : "OFF"}`;
@@ -1107,21 +1043,17 @@
   }
   function toggleMaskMode() {
     userPrefs.maskMode = !userPrefs.maskMode;
-    savePreferences();
-    updateControlButtons();
+    savePreferences(); updateControlButtons();
     if (!sessionLocked) document.getElementById("choices-mask").style.display = userPrefs.maskMode ? "flex" : "none";
   }
   function toggleAutoAudio() {
     userPrefs.autoAudio = !userPrefs.autoAudio;
-    savePreferences();
-    updateControlButtons();
+    savePreferences(); updateControlButtons();
   }
   function revealChoices() { document.getElementById("choices-mask").style.display = "none"; }
 
-  function startSession() {
-    const limit = parseInt(document.getElementById("select-count").value, 10);
+  function buildQueue(limit) {
     const now = Date.now();
-
     const wrongList = db.filter(w => w.status === "wrong").map(w => ({ ...w, sourceType: "WRONG" }));
     const dueList = db.filter(w => w.status === "learning" && w.nextReview <= now)
                       .sort((a, b) => a.nextReview - b.nextReview)
@@ -1129,13 +1061,28 @@
     const newList = db.filter(w => w.status === "new")
                       .sort((a, b) => a.no - b.no)
                       .map(w => ({ ...w, sourceType: "NEW" }));
+    return [...wrongList, ...dueList, ...newList].slice(0, limit);
+  }
 
-    sessionPool = [...wrongList, ...dueList, ...newList].slice(0, limit);
+  function startSession() {
+    const modeVal = document.getElementById("select-count").value;
+    isEndlessMode = (modeVal === "endless");
+    endlessBlockCount = 1;
+
+    const limit = isEndlessMode ? 10 : parseInt(modeVal, 10);
+    sessionPool = buildQueue(limit);
     if (sessionPool.length === 0) return alert("ALL REVIEWS ARE UP TO DATE.");
 
     sessionIndex = 0;
     sessionResults = [];
     sessionSeconds = 0;
+
+    // UI調整（無限モードと通常モードの切り替え）
+    document.getElementById("quiz-header-title").textContent = isEndlessMode ? "ENDLESS (10-LOOP)" : "QUIZ SESSION";
+    const exitBtn = document.getElementById("btn-quiz-exit");
+    exitBtn.textContent = isEndlessMode ? "FINISH / やめる" : "ABORT";
+    exitBtn.classList.toggle("danger", isEndlessMode);
+
     document.getElementById("screen-home").style.display = "none";
     document.getElementById("screen-quiz").style.display = "flex";
     startTimer();
@@ -1187,14 +1134,37 @@
 
   function renderQuestion() {
     if (sessionIndex >= sessionPool.length) {
-      finishSession();
-      return;
+      if (isEndlessMode) {
+        // 無限モード：10問セットが終わるたびに次の10問を自動補充！
+        // （直前の10問で間違えた単語が自動的に次の10問の先頭に入る）
+        const nextPool = buildQueue(10);
+        if (nextPool.length === 0) {
+          alert("ALL 3400 REVIEWS COMPLETED!");
+          finishSession();
+          return;
+        }
+        endlessBlockCount++;
+        sessionPool = nextPool;
+        sessionIndex = 0;
+        // 10問セット区切りごとにスナップショット履歴保存
+        safeMergeSync(true, true);
+      } else {
+        finishSession();
+        return;
+      }
     }
+
     sessionLocked = false;
     const current = sessionPool[sessionIndex];
 
-    document.getElementById("quiz-progress").textContent =
-      `${String(sessionIndex + 1).padStart(2, '0')}/${String(sessionPool.length).padStart(2, '0')}`;
+    if (isEndlessMode) {
+      document.getElementById("quiz-progress").textContent =
+        `SET${endlessBlockCount} [${String(sessionIndex + 1).padStart(2, '0')}/${sessionPool.length}] (TOTAL:${sessionResults.length + 1})`;
+    } else {
+      document.getElementById("quiz-progress").textContent =
+        `${String(sessionIndex + 1).padStart(2, '0')}/${String(sessionPool.length).padStart(2, '0')}`;
+    }
+
     document.getElementById("quiz-progressbar").style.width = `${(sessionIndex / sessionPool.length) * 100}%`;
     document.getElementById("q-no").textContent = `#${String(current.no).padStart(4, '0')}`;
     document.getElementById("q-part").textContent = current.part;
@@ -1223,7 +1193,6 @@
     const now = new Date();
     const key = getDateKey(now);
     const hr = now.getHours();
-
     if (!userStats.dailyLogs[key]) userStats.dailyLogs[key] = { solved: 0, correct: 0, seconds: 0 };
     userStats.dailyLogs[key].solved++;
     if (isCorrect) userStats.dailyLogs[key].correct++;
@@ -1262,10 +1231,7 @@
 
     sessionResults.push({ no: currentTarget.no, word: currentTarget.word, meaning: currentTarget.meaning, isCorrect });
     recordDailyLog(isCorrect);
-    saveDatabase();
-    saveStats();
-
-    // 【1問ごとリアルタイム即時同期】
+    saveDatabase(); saveStats();
     safeMergeSync(true, false);
 
     if (userPrefs.autoAudio) speakWord(currentTarget.word, true);
@@ -1290,10 +1256,7 @@
 
     sessionResults.push({ no: currentTarget.no, word: currentTarget.word, meaning: currentTarget.meaning, isCorrect: false });
     recordDailyLog(false);
-    saveDatabase();
-    saveStats();
-
-    // 【1問ごとリアルタイム即時同期】
+    saveDatabase(); saveStats();
     safeMergeSync(true, false);
 
     if (userPrefs.autoAudio) speakWord(currentTarget.word, true);
@@ -1310,8 +1273,6 @@
     if (!userStats.dailyLogs[todayKey]) userStats.dailyLogs[todayKey] = { solved: 0, correct: 0, seconds: 0 };
     userStats.dailyLogs[todayKey].seconds += sessionSeconds;
     saveStats();
-
-    // セッション完了時はタイムマシン履歴にも強制スナップショット
     safeMergeSync(true, true);
 
     document.getElementById("screen-quiz").style.display = "none";
@@ -1353,18 +1314,30 @@
     updateDashboard();
   }
 
-  function abortSession() {
-    if (confirm("ABORT THIS SESSION?")) {
-      stopTimer();
-      const todayKey = getDateKey(new Date());
-      if (!userStats.dailyLogs[todayKey]) userStats.dailyLogs[todayKey] = { solved: 0, correct: 0, seconds: 0 };
-      userStats.dailyLogs[todayKey].seconds += sessionSeconds;
-      saveStats();
-      saveDatabase();
-      safeMergeSync(true, true);
-      document.getElementById("screen-quiz").style.display = "none";
-      document.getElementById("screen-home").style.display = "flex";
-      updateDashboard();
+  function handleExitQuiz() {
+    if (isEndlessMode) {
+      // 無限モードで「FINISH / やめる」を押した時
+      if (sessionResults.length === 0) {
+        stopTimer();
+        document.getElementById("screen-quiz").style.display = "none";
+        document.getElementById("screen-home").style.display = "flex";
+        updateDashboard();
+      } else if (confirm(`無限モードを終了してリザルトを表示しますか？（現在 ${sessionResults.length} 問解答済み）`)) {
+        finishSession();
+      }
+    } else {
+      // 通常モードのABORT
+      if (confirm("ABORT THIS SESSION?")) {
+        stopTimer();
+        const todayKey = getDateKey(new Date());
+        if (!userStats.dailyLogs[todayKey]) userStats.dailyLogs[todayKey] = { solved: 0, correct: 0, seconds: 0 };
+        userStats.dailyLogs[todayKey].seconds += sessionSeconds;
+        saveStats(); saveDatabase();
+        safeMergeSync(true, true);
+        document.getElementById("screen-quiz").style.display = "none";
+        document.getElementById("screen-home").style.display = "flex";
+        updateDashboard();
+      }
     }
   }
 
@@ -1373,13 +1346,11 @@
     document.getElementById("screen-home").style.display = "none";
     const listEl = document.getElementById("mistake-list");
     listEl.innerHTML = "";
-
     const mistakes = db.filter(w => (w.wrongCount || 0) > 0)
       .sort((a, b) => (b.wrongCount || 0) !== (a.wrongCount || 0) ? (b.wrongCount || 0) - (a.wrongCount || 0) : a.no - b.no);
 
-    if (mistakes.length === 0) {
-      listEl.innerHTML = `<div class="empty-msg">NO MISTAKES RECORDED YET</div>`;
-    } else {
+    if (mistakes.length === 0) listEl.innerHTML = `<div class="empty-msg">NO MISTAKES RECORDED YET</div>`;
+    else {
       mistakes.forEach(item => {
         const div = document.createElement("div");
         div.className = "list-item";
@@ -1679,8 +1650,7 @@
     try {
       const parsed = JSON.parse(document.getElementById("cfg-backup-box").value);
       mergeCloudIntoLocal(parsed);
-      saveDatabase();
-      saveStats();
+      saveDatabase(); saveStats();
       safeMergeSync(true, true);
       alert("バックアップデータを安全に合体復元しました！");
       closeConfig();
